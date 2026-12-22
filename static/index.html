@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f2f4f6">
 <title>시그널파인더</title>
-<meta name="claude:search" content="휴대폰용 주식 단타 검색기 화면입니다. 조건에 걸린 종목 카드에 타법, 진입가, 손절가, 목표가와 근거가 나오고, 가상 매수로 근거를 유튜버 말투로 설명합니다. 어두운 증권 앱 스타일입니다.">
+<meta name="claude:search" content="휴대폰용 주식 단타 검색기 화면입니다. 조건에 걸린 종목 카드에 타법, 진입가, 손절가, 목표가와 근거가 나오고, 학습 탭에서 타법을 단계별 차트와 퀴즈로 익힙니다. 밝은 증권 앱 스타일입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--bg:#f2f4f6;--card:#fff;--line:#e5e8eb;--tx:#191f28;--sub:#4e5968;--mut:#8b95a1;--up:#f04452;--dn:#3182f6;--blue:#3182f6;--soft:#f2f4f6;--acc:#3182f6}
@@ -41,10 +41,21 @@ nav button{flex:1;background:none;border:0;color:var(--mut);padding:14px 0;font:
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 2px;border-bottom:1px solid var(--line);text-align:right}td:first-child{text-align:left;color:var(--sub)}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.sum div{background:#fff;border-radius:18px;padding:14px 6px;text-align:center;color:var(--mut);font-size:13px}.sum b{display:block;font-size:22px;color:var(--tx);margin-top:2px}
 input{font:16px Pretendard,sans-serif}
+.seg{display:flex;background:#e5e8eb;border-radius:14px;padding:4px;margin-top:14px}.seg button{flex:1;border:0;background:none;border-radius:11px;font:700 15px Pretendard,sans-serif;color:var(--sub);min-height:44px}.seg button.on{background:#fff;color:var(--tx)}
+.les{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:#fff;border-radius:18px;padding:16px;margin-bottom:8px;font:inherit;color:inherit}.les>span{flex:1}.les b{display:block;font-size:17px;letter-spacing:-.02em}.les small{display:block;color:var(--sub);font-size:14px;line-height:1.5;margin-top:2px}.les i{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--mut)}.les i.ok{color:var(--blue)}.les i.bad{color:var(--up)}
+.bar{height:8px;background:#e5e8eb;border-radius:9px;overflow:hidden;margin:10px 4px 16px}.bar div{height:100%;background:var(--blue);border-radius:9px}
+.back{border:0;background:none;color:var(--sub);font:600 15px Pretendard,sans-serif;padding:0 4px;min-height:44px}
+.plot{position:relative;padding-top:24px}.hl{position:absolute;top:0;bottom:0;background:rgba(49,130,246,.13);border-radius:6px;min-width:10px}.hl em{position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;font:700 12px/20px Pretendard,sans-serif;text-align:center}
+.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}.steps li{display:flex;gap:10px;font-size:15px;line-height:1.6;color:#333d4b}.steps em{flex:none;width:22px;height:22px;margin-top:1px;border-radius:50%;background:var(--blue);color:#fff;font:700 13px/22px Pretendard,sans-serif;text-align:center}
+.core{font-size:16px;color:var(--sub);margin:4px 0 0}.trap{margin-top:14px;padding:14px 16px;background:#fff4e6;border-radius:16px;font-size:15px;line-height:1.6;color:#7a4300}.trap b{display:block;font-size:13px;color:#b85f00}
+.note{font-size:13px;color:var(--mut);margin:8px 4px 0}
+.ans{display:block;width:100%;text-align:left;border:2px solid transparent;background:var(--soft);border-radius:14px;padding:13px 14px;margin-top:8px;font:600 16px/1.45 Pretendard,sans-serif;color:var(--tx);min-height:50px}.ans.good{background:#e8f3ff;border-color:var(--blue);color:#1b64da}.ans.miss{background:#fff0f1;border-color:var(--up);color:#d22030}
+.q{font-weight:700;font-size:19px;letter-spacing:-.02em;margin:0}.res{font-weight:700;font-size:17px;margin:18px 0 0}.big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
+button:focus-visible{outline:3px solid #90c2ff;outline-offset:2px}
 </style></head><body>
 <header><h1 id="ttl">오늘의 추천</h1><div class="meta" id="meta">불러오는 중…</div><div class="chips" id="chips"></div></header>
 <main id="main"></main>
-<nav><button id="t1" class="on" onclick="tab('sig')">추천</button><button id="t2" onclick="tab('con')">개념</button><button id="t3" onclick="tab('rules')">조건</button></nav>
+<nav><button id="t1" class="on" onclick="tab('sig')">추천</button><button id="t4" onclick="tab('edu')">학습</button><button id="t2" onclick="tab('con')">개념</button><button id="t3" onclick="tab('rules')">조건</button></nav>
 <script>
 const CONCEPTS=[
 {g:'기본 철학',ch:'초절정매집차트',items:[
@@ -216,8 +227,8 @@ function candles(ch){if(!ch||!ch.d||!ch.d.length)return'';const d=ch.d,n=d.lengt
  g+=`<line x1="0" x2="${W}" y1="${P+G/2}" y2="${P+G/2}" stroke="#e5e8eb"/>`;
  const lg=Object.keys(ch.ma).map(k=>`<span style="color:${MAC[k]}">${k}일</span>`).join(' ');
  return`<div class="cht"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg><div class="lg">${lg}<span>거래량</span></div></div>`}
-async function load(){try{const r=await fetch('/api/signals',{cache:'no-store'});D=await r.json();render()}catch(e){document.getElementById('meta').textContent='서버 연결 실패'}}
-function tab(t){T=t;[['sig','t1'],['con','t2'],['rules','t3']].forEach(([k,id])=>document.getElementById(id).classList.toggle('on',k===t));render()}
+async function load(){try{const r=await fetch('/api/signals',{cache:'no-store'});D=await r.json();if(T!=='edu')render()}catch(e){document.getElementById('meta').textContent='서버 연결 실패'}}
+function tab(t){T=t;[['sig','t1'],['con','t2'],['rules','t3'],['edu','t4']].forEach(([k,id])=>document.getElementById(id).classList.toggle('on',k===t));render()}
 function chips(){const tabs=D.tabs,S=D.signals,has=(s,ch)=>(s.channels||[s.channel]).includes(ch),rs=s=>s.rules||[s.rule];
  let h=`<button class="chip ${C==='all'?'on':''}" onclick="C='all';F='all';render()">전체 ${S.length}</button>`;
  for(const ch of['초절정매집차트','주마카세']){const n=S.filter(s=>has(s,ch)).length;h+=`<button class="chip ${C===ch?'on':''}" onclick="C='${ch}';F='all';render()">${ch} ${n}</button>`}
@@ -225,7 +236,7 @@ function chips(){const tabs=D.tabs,S=D.signals,has=(s,ch)=>(s.channels||[s.chann
   h+=`<button class="chip sm ${F==='all'?'on':''}" onclick="F='all';render()">${C} 전체</button>`;
   for(const[k,[nm,ch]]of Object.entries(tabs))if(ch===C&&cnt[k])h+=`<button class="chip sm ${F===k?'on':''}" onclick="F='${k}';render()">${nm} ${cnt[k]}</button>`;h+='</div>'}
  return h}
-function render(){if(!D)return;const m=document.getElementById('main'),c=document.getElementById('chips');
+function render(){if(T==='edu')return eduRender();if(!D)return;const m=document.getElementById('main'),c=document.getElementById('chips');
  document.getElementById('meta').textContent=(D.mock?'연습 데이터 · ':'')+(D.scanned_at?`${D.scanned_at.slice(11,16)} 스캔 · ${D.universe}종목 검사`:'첫 스캔 중…')+(D.price_at?` · 가격 ${D.price_at.slice(11,16)} 기준`:'')+' · 장 마감 후 일봉 점검';
  if(T==='sig'){document.getElementById('ttl').textContent='오늘의 추천';c.innerHTML=chips();
   let L=D.signals.filter(s=>(C==='all'||(s.channels||[s.channel]).includes(C))&&(F==='all'||(s.rules||[s.rule]).includes(F)));let h='';
@@ -249,5 +260,64 @@ function conChips(){let h=['all',...new Set(CONCEPTS.map(x=>x.ch))].map(g=>`<but
 function conView(){return CONCEPTS.filter(x=>(CG==='all'||x.ch===CG)&&(CG2==='all'||x.g===CG2)).map(x=>`<div class="sec">${x.g}<span>${x.ch}</span></div>`+x.items.map(([t,d,v])=>`<div class="card con"><div class="nm2">${t}</div><p>${d}</p>${v?`<a class="vl" href="https://youtu.be/${v}" target="_blank" rel="noopener">출처 영상 보기</a>`:''}</div>`).join('')).join('')}
 function rulesView(){const P=D.params;return Object.entries(D.tabs).map(([k,[nm,ch]])=>{const ks=Object.keys(P).filter(p=>p.startsWith({cjj_f:'f_',cjj_g:'g_',cjj_h:'h_',cjj_i:'i_',cjj_a:'a_',cjj_b:'b_',cjj_c:'c_',cjj_d:'d_',cjj_e:'e_',jmk_a:'j_',jmk_b:'jb_',jmk_c:'jc_',jmk_d:'jd_',jmk_e:'je_',jmk_f:'jf_',jmk_g:'jg_',jmk_h:'jh_',jmk_i:'ji_',jmk_j:'jj_',jmk_k:'jk_',jmk_l:'jl_',jmk_m:'jm_',jmk_n:'jn_',jmk_o:'jo_',jmk_p:'jp_',jmk_q:'jq_',jmk_r:'jr_'}[k]));
  return`<div class="card"><div class="row"><span class="nm">${nm}</span><span class="tag">${ch}</span></div><table>${ks.map(p=>`<tr><td>${p}</td><td>${P[p]}</td></tr>`).join('')}</table></div>`}).join('')+'<div class="empty">[추정] 값은 영상 예시를 보고 정한 숫자라 바꿀 수 있어요.</div>'}
+// ---------- 학습 탭: 배우기 + 차트 퀴즈 ----------
+let E=null,EM='learn',EC='초절정매집차트',EL=null,ES=1,QZ=null;
+const ESC=x=>String(x).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+let PG={done:{},wrong:{}};try{PG=Object.assign(PG,JSON.parse(localStorage.getItem('sf_edu')||'{}'))}catch(e){}
+const savePG=()=>{try{localStorage.setItem('sf_edu',JSON.stringify(PG))}catch(e){}};
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const les=r=>E.find(x=>x.rule===r);
+const top0=()=>scrollTo(0,0);
+async function eduLoad(){try{const r=await fetch('/api/lessons');if(!r.ok)throw 0;E=await r.json()}catch(e){E=null;if(T==='edu')document.getElementById('main').innerHTML='<div class="empty">학습 자료를 못 불러왔어요.</div><button class="btn" onclick="eduRender()">다시 불러오기</button>';return}
+ if(T==='edu')eduRender()}
+function eduRender(){const m=document.getElementById('main'),c=document.getElementById('chips');
+ document.getElementById('ttl').textContent='타법 학습';
+ if(!E){document.getElementById('meta').textContent='학습 자료 불러오는 중…';c.innerHTML='';m.innerHTML='';eduLoad();return}
+ document.getElementById('meta').textContent=`타법 ${E.length}개 중 ${E.filter(x=>PG.done[x.rule]).length}개 배움`;
+ c.innerHTML=`<div class="seg" style="flex-basis:100%;margin:0"><button class="${EM==='learn'?'on':''}" onclick="EM='learn';EL=null;eduRender();top0()">배우기</button><button class="${EM==='quiz'?'on':''}" onclick="EM='quiz';eduRender();top0()">차트 퀴즈</button></div>`+
+  (EM==='learn'&&!EL?['초절정매집차트','주마카세'].map(ch=>`<button class="chip ${EC===ch?'on':''}" onclick="EC='${ch}';eduRender()">${ch}</button>`).join(''):'');
+ m.innerHTML=EM==='quiz'?quizView():EL?lessonView(les(EL)):listView()}
+// 단계 표시가 붙는 차트. upto 번째 단계까지만 색칠한다.
+function stepChart(ch,steps,upto){const n=ch.d.length,svg=candles(ch).replace('<div class="cht"><svg','<div class="cht"><div class="plot"><svg').replace('</svg>',`</svg>${steps.slice(0,upto).map(([a,b],i)=>`<div class="hl" style="left:${(n-a)/n*100}%;width:${(a-b+1)/n*100}%"><em>${i+1}</em></div>`).join('')}</div>`);return svg}
+function listView(){const L=E.filter(x=>x.channel===EC),d=L.filter(x=>PG.done[x.rule]).length;
+ return`<div class="sec">${EC}<span>${d} / ${L.length}</span></div><div class="bar"><div style="width:${d/L.length*100}%"></div></div>`+
+ L.map(x=>`<button class="les" onclick="openLesson('${x.rule}')"><span><b>${x.name}</b><small>${x.core}</small></span>${PG.wrong[x.rule]?'<i class="bad">복습</i>':PG.done[x.rule]?'<i class="ok">배움</i>':''}</button>`).join('')}
+function openLesson(r){EM='learn';EL=r;EC=les(r).channel;ES=1;eduRender();top0()}
+function lessonView(x){const all=ES>=x.steps.length,L=E.filter(y=>y.channel===x.channel),nx=L[L.indexOf(x)+1];
+ const now=D&&!D.mock?D.signals.filter(s=>(s.rules||[s.rule]).includes(x.rule)):[];
+ return`<button class="back" onclick="EL=null;eduRender();top0()">‹ 타법 목록</button><div class="card"><div class="nm">${x.name}</div><p class="core">${x.core}</p>
+${stepChart(x.chart,x.steps,ES)}<p class="note">모양이 잘 보이게 만든 연습용 차트예요.</p>
+<ol class="steps">${x.steps.slice(0,ES).map(([, ,t],i)=>`<li><em>${i+1}</em><span>${t}</span></li>`).join('')}</ol>
+${all?`<div class="scn"><div><b class="dn">손절</b>${x.stop}</div><div><b class="up">익절</b>${x.take}</div></div><div class="trap"><b>헷갈리지 마세요</b>${x.trap}</div>
+<details><summary>유튜버 말투로 이 차트 설명 보기</summary><p class="story">${x.story}</p></details>
+${now.length?`<div class="mh">지금 이 타법에 걸린 종목</div><div class="src">${now.map(s=>`<span class="tag">${ESC(s.stock)}</span>`).join('')}</div>`:''}
+<div class="src">${x.sources.map((v,k)=>`<a href="https://youtu.be/${v}" target="_blank" rel="noopener">출처 영상 ${k+1}</a>`).join('')}</div>
+<button class="btn pri" onclick="learned('${x.rule}',${nx?`'${nx.rule}'`:'null'})">${nx?'배웠어요, 다음 타법':'배웠어요, 목록으로'}</button><button class="btn" onclick="ES=1;eduRender();top0()">처음부터 다시 보기</button>`
+:`<button class="btn pri" onclick="ES++;eduRender()">다음 단계 (${ES}/${x.steps.length})</button>`}</div>`}
+function learned(r,nx){PG.done[r]=1;savePG();if(nx)openLesson(nx);else{EL=null;eduRender();top0()}}
+// ---------- 퀴즈 ----------
+const QN=10;
+function startQuiz(kind){let pool=E;if(kind==='done')pool=E.filter(x=>PG.done[x.rule]);if(kind==='wrong')pool=E.filter(x=>PG.wrong[x.rule]);
+ let qs=shuf(pool).slice(0,QN).map(x=>{const q=x.quiz[Math.floor(Math.random()*x.quiz.length)];return Math.random()<.7?mkName(x,q.chart,q.match):mkStop(x,q.chart)});
+ // 실제 스캔에 걸린 종목이 있으면 최대 3문제를 실전 차트로 바꾼다
+ if(kind==='all'&&D&&!D.mock)shuf(D.signals.filter(s=>s.chart&&les((s.rules||[s.rule])[0]))).slice(0,3).forEach((s,i)=>{const rs=s.rules||[s.rule];if(i<qs.length)qs[i]=mkName(les(rs[0]),s.chart,rs,s.stock)});
+ QZ={qs:shuf(qs),i:0,ok:0,pick:null,miss:[]};eduRender();top0()}
+function mkName(x,chart,match,stock){const o=shuf(E.filter(y=>!match.includes(y.rule))),near=o.filter(y=>y.channel===x.channel).slice(0,2),far=o.filter(y=>!near.includes(y)).slice(0,1);
+ return{x,chart,stock,t:'이 차트는 어떤 타법 자리일까요?',opts:shuf([x,...near,...far]).map(y=>({s:y.name,ok:y===x}))}}
+function mkStop(x,chart){const seen=new Set([x.stop]),w=[];for(const y of shuf(E))if(!seen.has(y.stop)&&w.length<3){seen.add(y.stop);w.push(y)}
+ return{x,chart,t:`‘${x.name}’ 자리예요. 언제 정리해야 할까요?`,opts:shuf([x,...w]).map(y=>({s:y.stop,ok:y===x}))}}
+function pick(k){if(QZ.pick!=null)return;QZ.pick=k;const q=QZ.qs[QZ.i];if(q.opts[k].ok){QZ.ok++;delete PG.wrong[q.x.rule]}else{PG.wrong[q.x.rule]=1;QZ.miss.push(q.x.rule)}savePG();eduRender()}
+function nextQ(){QZ.i++;QZ.pick=null;eduRender();top0()}
+function quizView(){const wr=E.filter(x=>PG.wrong[x.rule]),dn=E.filter(x=>PG.done[x.rule]);
+ if(!QZ)return`<div class="card"><p class="q">차트를 보고 타법을 맞혀요</p><p class="core">한 번에 최대 ${QN}문제예요. 틀린 타법은 복습에 모아둘게요.</p>
+<button class="btn pri" onclick="startQuiz('all')">전체 타법으로 시작</button>${dn.length>=3?`<button class="btn" onclick="startQuiz('done')">배운 타법만 (${dn.length}개)</button>`:''}${wr.length?`<button class="btn" onclick="startQuiz('wrong')">틀린 타법 복습 (${wr.length}개)</button>`:''}</div>`;
+ const n=QZ.qs.length;
+ if(QZ.i>=n)return`<div class="card"><p class="q">퀴즈 끝</p><div class="big">${QZ.ok} / ${n}</div>${QZ.miss.length?'<p class="core">틀린 타법을 눌러 다시 배워보세요.</p>':'<p class="core">전부 맞혔어요.</p>'}<button class="btn pri" onclick="QZ=null;eduRender();top0()">퀴즈 다시 고르기</button></div>`+
+  QZ.miss.map(r=>{const x=les(r);return`<button class="les" onclick="openLesson('${r}')"><span><b>${x.name}</b><small>${x.core}</small></span><i class="bad">복습</i></button>`}).join('');
+ const q=QZ.qs[QZ.i],p=QZ.pick,ok=p!=null&&q.opts[p].ok;
+ return`<button class="back" onclick="QZ=null;eduRender();top0()">‹ 그만하기</button><div class="bar" style="margin-top:0"><div style="width:${(QZ.i+(p!=null))/n*100}%"></div></div>
+<div class="card"><p class="q">${q.t}</p>${p!=null&&!q.stock?stepChart(q.chart,q.x.steps,9):candles(q.chart)}<p class="note">${QZ.i+1} / ${n} · ${q.stock?(p!=null?'실제 종목: '+ESC(q.stock):'오늘 스캔에 걸린 실제 차트'):'연습용 차트'}</p>
+${q.opts.map((o,k)=>`<button class="ans ${p==null?'':o.ok?'good':k===p?'miss':''}" ${p!=null?'disabled':''} onclick="pick(${k})">${o.s}</button>`).join('')}
+${p!=null?`<div id="res"><p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요. 정답은 ‘'+q.opts.find(o=>o.ok).s+'’'}</p><ol class="steps">${q.x.steps.map(([, ,t],i)=>`<li>${q.stock?'':`<em>${i+1}</em>`}<span>${t}</span></li>`).join('')}</ol><div class="trap"><b>헷갈리지 마세요</b>${q.x.trap}</div><button class="btn pri" onclick="nextQ()">${QZ.i+1<n?'다음 문제':'결과 보기'}</button></div>`:''}</div>`}
 load();setInterval(load,60000);
 </script></body></html>
