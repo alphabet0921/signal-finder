@@ -226,7 +226,7 @@ function chips(){const tabs=D.tabs,S=D.signals,has=(s,ch)=>(s.channels||[s.chann
   for(const[k,[nm,ch]]of Object.entries(tabs))if(ch===C&&cnt[k])h+=`<button class="chip sm ${F===k?'on':''}" onclick="F='${k}';render()">${nm} ${cnt[k]}</button>`;h+='</div>'}
  return h}
 function render(){if(!D)return;const m=document.getElementById('main'),c=document.getElementById('chips');
- document.getElementById('meta').textContent=(D.mock?'연습 데이터 · ':'')+(D.scanned_at?`${D.scanned_at.slice(11,16)} 스캔 · ${D.universe}종목 검사`:'첫 스캔 중…')+' · 장 마감 후 일봉 점검';
+ document.getElementById('meta').textContent=(D.mock?'연습 데이터 · ':'')+(D.scanned_at?`${D.scanned_at.slice(11,16)} 스캔 · ${D.universe}종목 검사`:'첫 스캔 중…')+(D.price_at?` · 가격 ${D.price_at.slice(11,16)} 기준`:'')+' · 장 마감 후 일봉 점검';
  if(T==='sig'){document.getElementById('ttl').textContent='오늘의 추천';c.innerHTML=chips();
   let L=D.signals.filter(s=>(C==='all'||(s.channels||[s.channel]).includes(C))&&(F==='all'||(s.rules||[s.rule]).includes(F)));let h='';
   if(D.mock)h+='<div class="banner">토스 API 키를 넣기 전이라 가짜 종목으로 보여주는 중이에요.</div>';

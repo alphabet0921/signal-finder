@@ -358,6 +358,22 @@ async def scan_once(toss):
         state["running"] = False
 
 
+async def refresh_prices(toss):
+    """카드에 뜬 종목의 현재가·등락률만 갱신 (조건 판단은 그대로)."""
+    sigs = state.get("signals") or []
+    if toss is None or not sigs:
+        return
+    async def one(s):
+        try:
+            c = await toss.daily_candles(s["symbol"], count=2)
+            if len(c) >= 2:
+                s["price"], s["change"] = c[-1]["c"], c[-1]["c"] / c[-2]["c"] - 1
+        except Exception:
+            pass
+    await asyncio.gather(*(one(s) for s in sigs))
+    state["price_at"] = dt.datetime.now(KST).isoformat(timespec="seconds")
+
+
 async def loop():
     toss = None if MOCK else Toss(CID, SECRET)
     await scan_once(toss)
@@ -365,6 +381,9 @@ async def loop():
     while True:
         await asyncio.sleep(60)
         now = dt.datetime.now(KST)
+        # 평일 08:00~20:00(정규장+NXT) 10분마다 카드 가격 갱신
+        if now.weekday() < 5 and dt.time(8, 0) <= now.time() <= dt.time(20, 0) and now.minute % 10 == 0:
+            await refresh_prices(toss)
         # 장 마감 직후(15:35) 확정 일봉으로 점검
         if now.weekday() < 5 and now.time() >= dt.time(15, 35) and closed_done != now.date():
             closed_done = now.date()
