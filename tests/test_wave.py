@@ -32,12 +32,28 @@ def test_photo_ready_then_break():
     c = photo()
     stages = {c[i]["t"][11:]: (wave.find(c[:i + 1]) or {}).get("stage") for i in range(30, len(c))}
     first_ready = min(t for t, s in stages.items() if s == "ready")
-    hits = wave.replay(c, "2026-12-22")
-    assert len(hits) == 1
-    bar, w = hits[0]
+    hits = {k: (bar, w) for bar, w, k in wave.replay(c, "2026-12-22")}
+    bar, w = hits["break"]
     assert first_ready < bar["t"][11:] == "10:20"      # 급등 봉(10:45)보다 25분 먼저
     assert 0.9 < w["retr"] <= 1.05 and w["L2"] < w["stop"] < w["entry"] < w["t1"] < w["t2"]
     assert wave.find(c) is None                        # 이미 날아간 뒤에는 안 뜬다
+
+
+def test_photo_rides_5ma_before_burst():
+    c = photo()
+    bar, w = {k: (bar, w) for bar, w, k in wave.replay(c, "2026-12-22")}["ride"]
+    print("ride at", bar["t"], round(bar["c"]), w["stop"], w["t1"])
+    assert bar["t"][11:] <= "10:20" and w["stop"] < w["entry"] < w["t1"]
+    burst = next(x for x in c if x["t"] > bar["t"] and x["c"] / x["o"] - 1 > wave.PARAMS["burst"])
+    assert burst["t"][11:] >= "10:40"                  # 큰 봉이 나오기 20분 이상 전
+
+
+def test_losing_20ma_is_not_ride():
+    c = photo()
+    for i, x in enumerate(c):
+        if "09:35" <= x["t"][11:] <= "09:45" and x["t"].startswith("2026-12-22"):
+            c[i] = {**x, "c": x["c"] * 0.988, "l": x["l"] * 0.988}
+    assert "ride" not in [k for _, _, k in wave.replay(c, "2026-12-22")]
 
 
 def test_deeper_than_start_is_not_wave():
@@ -48,7 +64,7 @@ def test_deeper_than_start_is_not_wave():
 
 
 def test_noise_rarely_fires():
-    n = 0
+    n = {"ride": 0, "break": 0}
     for seed in range(200):
         r, p, c = random.Random(seed), 10000.0, []
         for i in range(150):
@@ -56,9 +72,10 @@ def test_noise_rarely_fires():
             c.append({"t": (dt.datetime(2026, 12, 22, 8) + dt.timedelta(minutes=5 * i)).strftime("%Y-%m-%dT%H:%M"),
                       "o": p, "c": q, "h": max(p, q) * 1.001, "l": min(p, q) * 0.999, "v": 1e5 * r.uniform(.5, 1.5)})
             p = q
-        n += len(wave.replay(c, "2026-12-22"))
+        for _, _, k in wave.replay(c, "2026-12-22"):
+            n[k] += 1
     print("noise hits per 200 days:", n)
-    assert n < 60
+    assert max(n.values()) < 60
 
 
 def test_to5_and_join():
@@ -88,10 +105,10 @@ class FakeToss:
 def test_cycle_logs_break_once_and_reports_result():
     w, t = intraday.Watch({"A": "가"}), FakeToss(photo())
     asyncio.run(intraday.cycle(t, w))
-    assert set(w.bars) == {"A"} and len(w.past) == 1       # 보통주만, 아침부터 되감기
+    assert set(w.bars) == {"A"} and w.count("break") == 1       # 보통주만, 아침부터 되감기
     asyncio.run(intraday.cycle(t, w))
-    assert len(w.past) == 1
-    h = w.history()[0]
+    assert w.count("break") == 1
+    h = w.history("break")[0]
     assert h["end"] == "target" and h["at"] == "10:20" and h["best"] > 0.035
     assert {m[2] for m in h["chart"]["marks"]} == {"0", "1", "2", "돌파"}
 
@@ -100,8 +117,9 @@ def test_live_break_alerts_once():
     c, w = photo(), intraday.Watch({"A": "가"})
     i = next(i for i, x in enumerate(c) if x["t"].endswith("10:20"))
     now = dt.datetime(2026, 12, 22, 10, 22, tzinfo=intraday.KST)
-    assert not w.update("A", c[:i], now) and w.current()[0]["stage"] == "ready"
-    assert w.update("A", c[:i + 1], now) and w.current()[0]["stage"] == "break"
+    w.update("A", c[:i], now)
+    assert not w.update("A", c[:i], now) and not w.now["A"]["broke"]
+    assert w.update("A", c[:i + 1], now) and w.now["A"]["broke"]
     assert not w.update("A", c[:i + 1], now)
 
 

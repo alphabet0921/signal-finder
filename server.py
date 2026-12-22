@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, intraday, lessons, pre_rules, rules, themes
+import cases, intraday, lessons, morning, pre_rules, rules, themes
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -34,6 +34,7 @@ pool = cases.Pool()
 names: dict[str, str] = {}
 seen: set[str] = set()
 watch = intraday.Watch(names)
+watch.extra = lambda: [p["symbol"] for p in morning.data["picks"]]
 
 
 # ---------- 로그인(간단한 비밀번호) ----------
@@ -84,7 +85,8 @@ async def scan_real(toss: Toss):
         except httpx.HTTPError:
             if dur in ("realtime", "1d"):   # 기본 범위가 안 되면 오류로 알리고, 넓힌 범위는 건너뛴다
                 raise
-    out, n, fresh = [], 0, cases.Pool()
+    uni.update(s for s in watch.extra() if s in names)   # 어제 목록은 순위에서 빠졌어도 결과를 복기한다
+    out, n, fresh, eve = [], 0, cases.Pool(), morning.Build(dt.datetime.now(KST))
     sem = asyncio.Semaphore(8)   # 일봉을 한꺼번에 들고 있지 않게 (작은 서버 메모리)
 
     async def one(sym):
@@ -98,11 +100,15 @@ async def scan_real(toss: Toss):
                 return
             n += 1
             out.extend(pack(sym, c, sig) for sig in pre_rules.run_all(c))
+            await asyncio.sleep(0)
+            eve.feed(sym, names[sym], c)
             for back in random.sample(range(cases.AFTER, 90), 2):   # 퀴즈용으로 과거 이틀만 되감아 본다
                 await asyncio.sleep(0)
                 fresh.add(cases.make(c, back, names[sym], case_chart))
 
     await asyncio.gather(*(one(s) for s in sorted(uni)))
+    if eve.finish() and morning.data["final"] and eve.evening:
+        await notify_morning()
     if len(fresh):
         global pool
         pool = fresh
@@ -441,12 +447,44 @@ async def loop():
             await scan_once(toss)
 
 
+async def notify_morning():
+    if not (TG_TOKEN and TG_CHAT and morning.data["picks"]):
+        return
+    lines = [f"🌙 {p['stock']} · {p['key_name']} {p['key']:,} 위에서 시작하면\n손절 {p['stop']:,} / 목표 {p['target']:,}" for p in morning.data["picks"]]
+    async with httpx.AsyncClient(timeout=10) as h:
+        await h.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage",
+                     data={"chat_id": TG_CHAT, "text": "내일 아침 볼 종목\n\n" + "\n\n".join(lines)})
+
+
 async def notify_waves(cards):
     if not (TG_TOKEN and TG_CHAT and cards):
         return
-    lines = [f"⚡ {c['stock']} · 5분봉 1파 언덕 돌파\n{c['line']}\n언덕 {c['entry']:,} / 손절 {c['stop']:,} / 목표 {c['t1']:,}" for c in cards[:10]]
+    lines = [f"⚡ {c['stock']} · 5분봉 {'5선 타는 중' if c['ride'] else '1파 언덕 돌파'}\n{c['line']}\n매수 {c['entry']:,} / 손절 {c['stop']:,} / 목표 {c['t1']:,}" for c in cards[:10]]
     async with httpx.AsyncClient(timeout=10) as h:
         await h.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage", data={"chat_id": TG_CHAT, "text": "\n\n".join(lines)})
+
+
+def mock_morning():
+    """연습용: 상한가 뒤 자리를 지키는 가짜 종목 세 개."""
+    morning.PATH = os.devnull + ".mock"
+    now, cards = dt.datetime.now(KST), []
+    for k in range(3):
+        rnd, c, p = random.Random(k), [], 9000.0 * (k + 1)
+        steps = [-0.001] * 470 + [0.002] * 16 + [0.24, 0.06, -0.01]
+        for i, r in enumerate(steps):
+            q = p * (1 + r + rnd.uniform(-0.006, 0.006))
+            c.append({"t": (now.date() - dt.timedelta(days=len(steps) - i)).isoformat(), "o": p * (1 + r * 0.2), "c": q, "h": max(p, q) * 1.012,
+                      "l": min(p, q) * 0.99, "v": 4e10 / p * (0.05 if i < 486 else (0.7, 1, 0.4)[i - 486])})
+            p = q
+        sym = f"6{k:05d}"
+        names[sym] = f"아침연습{k + 1}"
+        got = morning.pick(c)
+        if got:
+            cards.append(morning.card(sym, names[sym], c, got))
+    morning.data.update(asof=c[-1]["t"], final=True, picks=cards, stats={"pick": [120, 66, 58, 0.36], "all": [9000, 3900, 3800, -18.0]}, history=[
+        {"asof": c[-2]["t"], "rows": [
+            {"symbol": "1", "stock": "복기연습1", "date": c[-1]["t"], "start": "above", "crossed": True, "open": 10000, "high": 0.12, "low": -0.003, "close": 0.02},
+            {"symbol": "2", "stock": "복기연습2", "date": c[-1]["t"], "start": "below", "crossed": False, "open": 5000, "high": 0.01, "low": -0.04, "close": -0.03}]}])
 
 
 async def theme_loop():
@@ -465,8 +503,11 @@ tasks = []   # 참조를 잡아두지 않으면 돌던 작업이 사라질 수 �
 
 @app.on_event("startup")
 async def _start():
+    if not MOCK:
+        morning.load()
     tasks.append(asyncio.create_task(loop()))
     if MOCK:
+        mock_morning()
         intraday.mock_fill(watch)
         for i, sym in enumerate(watch.bars):   # 연습용 테마·시총
             themes.data["themes"][sym] = [["HBM", "반도체 장비"], ["로봇"], ["바이오", "비만치료제"]][i % 3]
@@ -484,12 +525,21 @@ async def api_signals():
                          "market_open": market_open()})
 
 
+@app.get("/api/morning")
+async def api_morning():
+    """저녁에 뽑은 내일 아침 볼 종목. 장이 열리면 지금 어느 시나리오인지도 붙인다."""
+    today = dt.datetime.now(KST).date().isoformat()
+    d = morning.data
+    return JSONResponse({"mock": MOCK, "asof": d["asof"], "final": d["final"], "stats": d["stats"], "history": d["history"], "error": state["error"],
+                         "cards": [{**themes.tag(p), "live": morning.live(p, watch.bars.get(p["symbol"]), today)} for p in d["picks"]]})
+
+
 @app.get("/api/waves")
-async def api_waves(past: int = 0):
-    """5분봉 3파 자리. past=1 이면 오늘 이미 언덕을 넘은 자리의 결과."""
+async def api_waves(past: str = ""):
+    """5분봉 3파 자리. past=ride|break 이면 오늘 나온 그 종류 자리의 결과."""
     return JSONResponse({"mock": MOCK, "day": watch.day, "scanned_at": watch.scanned_at, "error": watch.error, "busy": watch.busy,
-                         "universe": len(watch.bars), "n_past": len(watch.past),
-                         "cards": [themes.tag(c) for c in (watch.history() if past else watch.current())]})
+                         "universe": len(watch.bars), "n_past": {k: watch.count(k) for k in intraday.NAMES},
+                         "cards": [themes.tag(c) for c in (watch.history(past) if past in intraday.NAMES else watch.current())]})
 
 
 CHECK_DAYS = 15
