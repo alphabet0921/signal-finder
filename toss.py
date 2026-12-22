@@ -27,7 +27,7 @@ class Toss:
         self.http = httpx.AsyncClient(base_url=BASE, timeout=15)
         # 문서의 그룹별 한도보다 조금 낮게
         self.lim = {"chart": RateLimiter(15), "data": RateLimiter(10), "rank": RateLimiter(4),
-                    "stock_all": RateLimiter(0.8), "sector": RateLimiter(3)}
+                    "stock_all": RateLimiter(0.8), "sector": RateLimiter(3), "stock": RateLimiter(3)}
         self.tok_lock = asyncio.Lock()
 
     async def _token(self):
@@ -78,6 +78,23 @@ class Toss:
         uniq.reverse()  # 오래된 것 -> 최신
         return uniq
 
+    async def minute_candles(self, symbol, count):
+        """1분봉 count개 (오래된 것 -> 최신). 거래가 없던 분은 빠질 수 있다."""
+        out, before = {}, None
+        while len(out) < count:
+            params = dict(symbol=symbol, interval="1m", count=min(200, count - len(out)))
+            if before:
+                params["before"] = before
+            res = await self.get("/api/v1/candles", "chart", **params)
+            size = len(out)
+            for x in res["candles"]:
+                out[x["timestamp"]] = {"t": x["timestamp"], "o": float(x["openPrice"]), "h": float(x["highPrice"]),
+                                       "l": float(x["lowPrice"]), "c": float(x["closePrice"]), "v": float(x["volume"])}
+            before = res.get("nextBefore")
+            if not before or len(out) == size:
+                break
+        return [out[k] for k in sorted(out)]
+
     async def rankings(self, type_, duration="realtime", count=100):
         res = await self.get("/api/v1/rankings", "rank", type=type_, marketCountry="KR",
                              duration=duration, count=count, excludeInvestmentCaution="true")
@@ -88,7 +105,15 @@ class Toss:
                               securityType="STOCK", commonShare="true")
 
     async def sectors(self):
-        return await self.get("/api/v1/sectors", "sector")
+        return (await self.get("/api/v1/sectors", "sector"))["sectors"]
+
+    async def shares(self, symbols):
+        """{종목: 상장주식수}"""
+        out = {}
+        for i in range(0, len(symbols), 200):
+            for s in await self.get("/api/v1/stocks", "stock", symbols=",".join(symbols[i:i + 200])):
+                out[s["symbol"]] = float(s["sharesOutstanding"])
+        return out
 
     async def sector_rankings(self):
         res = await self.get("/api/v1/sectors/rankings", "sector", type="TOP_GAINERS",

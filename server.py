@@ -11,9 +11,10 @@ import asyncio, base64, datetime as dt, os, random, secrets, time
 from zoneinfo import ZoneInfo
 import httpx
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, lessons, pre_rules, rules
+import cases, intraday, lessons, pre_rules, rules, themes
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -26,11 +27,13 @@ SCAN_INTRADAY = os.getenv("SCAN_INTRADAY", "0") == "1"  # 기본: 장 마감 후
 MOCK = not (CID and SECRET)
 
 app = FastAPI()
+app.add_middleware(GZipMiddleware, minimum_size=2000)
 state = {"signals": [], "scanned_at": None, "universe": 0, "error": None, "mock": MOCK, "running": False, "provisional": False}
 toss_client: Toss | None = None
 pool = cases.Pool()
 names: dict[str, str] = {}
 seen: set[str] = set()
+watch = intraday.Watch(names)
 
 
 # ---------- 로그인(간단한 비밀번호) ----------
@@ -438,15 +441,55 @@ async def loop():
             await scan_once(toss)
 
 
+async def notify_waves(cards):
+    if not (TG_TOKEN and TG_CHAT and cards):
+        return
+    lines = [f"⚡ {c['stock']} · 5분봉 1파 언덕 돌파\n{c['line']}\n언덕 {c['entry']:,} / 손절 {c['stop']:,} / 목표 {c['t1']:,}" for c in cards[:10]]
+    async with httpx.AsyncClient(timeout=10) as h:
+        await h.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage", data={"chat_id": TG_CHAT, "text": "\n\n".join(lines)})
+
+
+async def theme_loop():
+    themes.load()
+    while True:
+        try:
+            await load_names(toss_client)
+            await themes.refresh(toss_client, sorted(names))
+        except Exception as e:   # 테마가 없어도 추천은 나와야 한다
+            print("themes:", type(e).__name__, e)
+        await asyncio.sleep(1800)
+
+
+tasks = []   # 참조를 잡아두지 않으면 돌던 작업이 사라질 수 있다
+
+
 @app.on_event("startup")
 async def _start():
-    asyncio.create_task(loop())
+    tasks.append(asyncio.create_task(loop()))
+    if MOCK:
+        intraday.mock_fill(watch)
+        for i, sym in enumerate(watch.bars):   # 연습용 테마·시총
+            themes.data["themes"][sym] = [["HBM", "반도체 장비"], ["로봇"], ["바이오", "비만치료제"]][i % 3]
+            themes.data["shares"][sym] = 3e11 * (i + 1) / watch.base[sym]
+        return
+    while toss_client is None:
+        await asyncio.sleep(0)
+    tasks.append(asyncio.create_task(intraday.loop(toss_client, watch, lambda: load_names(toss_client), notify_waves)))
+    tasks.append(asyncio.create_task(theme_loop()))
 
 
 @app.get("/api/signals")
 async def api_signals():
-    return JSONResponse({**state, "params": rules.PARAMS, "tabs": rules.TAB_INFO,
+    return JSONResponse({**state, "signals": [themes.tag(s) for s in state["signals"]], "params": rules.PARAMS, "tabs": rules.TAB_INFO,
                          "market_open": market_open()})
+
+
+@app.get("/api/waves")
+async def api_waves(past: int = 0):
+    """5분봉 3파 자리. past=1 이면 오늘 이미 언덕을 넘은 자리의 결과."""
+    return JSONResponse({"mock": MOCK, "day": watch.day, "scanned_at": watch.scanned_at, "error": watch.error, "busy": watch.busy,
+                         "universe": len(watch.bars), "n_past": len(watch.past),
+                         "cards": [themes.tag(c) for c in (watch.history() if past else watch.current())]})
 
 
 CHECK_DAYS = 15
