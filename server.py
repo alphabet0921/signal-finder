@@ -13,7 +13,7 @@ import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
-import rules
+import lessons, rules
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -405,6 +405,11 @@ async def _start():
 async def api_signals():
     return JSONResponse({**state, "params": rules.PARAMS, "tabs": rules.TAB_INFO,
                          "market_open": market_open()})
+
+
+@app.get("/api/lessons")
+def api_lessons():   # 첫 계산이 몇 초 걸릴 수 있어 스레드에서 돌게 async 를 쓰지 않는다
+    return JSONResponse(lessons.build())
 
 
 @app.get("/")
