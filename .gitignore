@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 themes.json
 morning.json
+signals.json
