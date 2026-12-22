@@ -26,7 +26,7 @@ TEST_DAYS, CHART = 240, 60
 WATCH_ONLY = {"cjj_f", "jmk_e", "pre_cjj_a", "pre_jmk_d"}      # 관심 등록·확인 대기라 다음 날 아침 매수와는 안 맞는다
 HOLD = ("급등 후 거래 줄며 자리 지킴", "주마카세", ["X36Hi0jr6vs"])
 
-data = {"asof": "", "final": False, "picks": [], "stats": {}, "history": []}
+data = {"asof": "", "final": False, "picks": [], "stats": {}, "history": [], "funnel": {}}
 
 
 def load():
@@ -188,7 +188,8 @@ class Build:
     """한 번의 저녁 스캔 동안 모으는 값."""
 
     def __init__(self, now):
-        self.now, self.cards, self.stats, self.results = now, [], {}, []
+        self.now, self.cards, self.stats, self.results, self.last = now, [], {}, [], ""
+        self.funnel = {"검사": 0, "거래 충분": 0, "급등 뒤 조용함": 0, "선·손절 자리": 0, "타법까지 맞음": 0}
         self.evening = now.time() >= dt.time(15, 35) or now.weekday() >= 5
         self.prev = {p["symbol"]: p for p in data["picks"]}
 
@@ -197,23 +198,28 @@ class Build:
         c = closed(c, self.now)
         if len(c) < 60 or c[-1]["t"] < data["asof"] or (c[-1]["t"] == data["asof"] and not self.evening):
             return False
+        self.last = max(self.last, c[-1]["t"])
         old = self.prev.get(sym)
         if old and c[-1]["t"] > old["asof"]:
             self.results.append(result(old, next(x for x in c if x["t"] > old["asof"])))
         add(self.stats, test(c))
-        p = pick(c)
+        p, i = pick(c), len(c) - 1
+        ok = [True, lively(c, i), lively(c, i) and quiet(c, i), lively(c, i) and quiet(c, i) and bool(levels(c)), bool(p)]
+        for k, on in zip(self.funnel, ok):     # 어디서 많이 걸러지는지 보고 기준을 맞춘다
+            self.funnel[k] += on
         if p:
             self.cards.append(card(sym, name, c, p))
         return True
 
     def finish(self):
-        if not self.stats:
+        if not self.last:
             return False
-        asof = max([c["asof"] for c in self.cards] + [r["date"] for r in self.results] + [data["asof"]]) or self.now.date().isoformat()
+        asof = self.last        # 뽑힌 종목이 없는 날도 날짜는 오늘로 넘어가야 한다
         cards = sorted((c for c in self.cards if c["asof"] == asof), key=lambda c: (-c["score"], -c["amount"]))
         if self.results and asof > data["asof"]:
             data["history"] = ([{"asof": data["asof"], "rows": self.results}] + data["history"])[:10]
-        data.update(asof=asof, final=self.now.time() >= dt.time(20, 0) or asof < self.now.date().isoformat(), picks=cards, stats=self.stats)
+        data.update(asof=asof, final=self.now.time() >= dt.time(20, 0) or asof < self.now.date().isoformat(), picks=cards, stats=self.stats, funnel=self.funnel)
+        print("morning:", asof, len(cards), self.funnel, flush=True)
         save()
         return True
 

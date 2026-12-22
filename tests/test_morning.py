@@ -111,3 +111,11 @@ def test_real_scan_builds_morning_list(tmp_path):
     finally:
         server.names.clear()
         server.names.update(old)
+
+
+def test_empty_day_still_moves_date(tmp_path):
+    fresh(tmp_path)
+    morning.data["asof"] = "2026-12-21"            # 어제도 0개, 오늘도 0개
+    b = morning.Build(dt.datetime(2026, 12, 22, 15, 36, tzinfo=intraday.KST))
+    assert b.feed("033240", "자화전자", jahwa() + [today()]) and b.finish()
+    assert morning.data["asof"] == "2026-12-22" and morning.data["picks"] == []
