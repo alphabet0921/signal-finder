@@ -1,0 +1,393 @@
+"""나만의 단타 검색기 서버.
+
+- 토스증권 API로 거래대금/거래량/급상승 상위 종목을 모아 일봉 조건(타법)을 검사합니다.
+- 결과는 폰 웹(/)에서 확인합니다. 새로 걸린 종목은 텔레그램으로도 보낼 수 있습니다(선택).
+- TOSS_CLIENT_ID 가 없으면 연습용 가짜 데이터(MOCK)로 동작합니다.
+
+실행:  uvicorn server:app --host 0.0.0.0 --port 8000
+"""
+from __future__ import annotations
+import asyncio, base64, datetime as dt, os, random, secrets, time
+from zoneinfo import ZoneInfo
+import httpx
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
+
+import rules
+from toss import Toss
+
+KST = ZoneInfo("Asia/Seoul")
+HERE = os.path.dirname(os.path.abspath(__file__))
+CID, SECRET = os.getenv("TOSS_CLIENT_ID"), os.getenv("TOSS_CLIENT_SECRET")
+APP_PASSWORD = os.getenv("APP_PASSWORD", "")
+TG_TOKEN, TG_CHAT = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+SCAN_MIN = int(os.getenv("SCAN_INTERVAL_MIN", "30"))
+SCAN_INTRADAY = os.getenv("SCAN_INTRADAY", "0") == "1"  # 기본: 장 마감 후 확정 일봉으로만 점검
+MOCK = not (CID and SECRET)
+
+app = FastAPI()
+state = {"signals": [], "scanned_at": None, "universe": 0, "error": None, "mock": MOCK, "running": False}
+names: dict[str, str] = {}
+seen: set[str] = set()
+
+
+# ---------- 로그인(간단한 비밀번호) ----------
+@app.middleware("http")
+async def auth(request: Request, call_next):
+    if APP_PASSWORD:
+        h = request.headers.get("authorization", "")
+        ok = False
+        if h.startswith("Basic "):
+            try:
+                _, pw = base64.b64decode(h[6:]).decode().split(":", 1)
+                ok = secrets.compare_digest(pw, APP_PASSWORD)
+            except Exception:
+                ok = False
+        if not ok:
+            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="screener"'})
+    return await call_next(request)
+
+
+# ---------- 시장 시간 ----------
+def market_open(now=None):
+    now = now or dt.datetime.now(KST)
+    if now.weekday() >= 5:
+        return False
+    return dt.time(8, 50) <= now.time() <= dt.time(15, 40)
+
+
+# ---------- 스캔 ----------
+async def scan_real(toss: Toss):
+    if not names:
+        for m in ("KOSPI", "KOSDAQ"):
+            for s in await toss.all_stocks(m):
+                names[s["symbol"]] = s["name"]
+    uni: dict[str, dict] = {}
+    for typ, dur in (("MARKET_TRADING_AMOUNT", "realtime"), ("MARKET_TRADING_VOLUME", "realtime"),
+                     ("TOP_GAINERS", "1d")):
+        for r in await toss.rankings(typ, dur):
+            if r["symbol"] in names:  # 보통주만
+                uni[r["symbol"]] = r
+    out = []
+
+    async def one(sym):
+        try:
+            c = await toss.daily_candles(sym)
+        except httpx.HTTPError:
+            return None
+        return sym, c
+
+    results = await asyncio.gather(*(one(s) for s in uni))
+    candles = {s: c for x in results if x for s, c in [x]}
+    for sym, c in candles.items():
+        for sig in rules.run_daily(c):
+            out.append(pack(sym, c, sig))
+
+    return out, len(candles)
+
+
+def merge(sigs):
+    """한 종목에 여러 타법이 겹치면 카드 하나로 묶고, 겹친 근거를 모두 붙인다 (겹칠수록 신뢰도 ↑)."""
+    by = {}
+    for s in sigs:
+        by.setdefault(s["symbol"], []).append(s)
+    out = []
+    for lst in by.values():
+        lst.sort(key=lambda s: (s["rule"] in ("jmk_e", "cjj_f"), s["rule"]))   # 관심 등록형은 뒤로
+        main = dict(lst[0])
+        main["also"] = [{k: s[k] for k in ("rule", "name", "channel", "story", "reasons", "stop_rule", "take_rule", "sources",
+                                            "entry", "stop", "target")} for s in lst[1:]]
+        main["n_match"] = len(lst)
+        main["rules"] = [s["rule"] for s in lst]
+        main["channels"] = sorted({s["channel"] for s in lst})
+        if any(s["chart"]["ma"].get(240) for s in lst):
+            main["chart"] = next(s["chart"] for s in lst if s["chart"]["ma"].get(240))
+        out.append(main)
+    out.sort(key=lambda s: (-s["n_match"], s["channel"], s["rule"], -s["change"]))
+    return out
+
+
+def pack(sym, c, sig):
+    t, p = c[-1], c[-2] if len(c) > 1 else c[-1]
+    d = sig.to_dict()
+    d.update(symbol=sym, stock=names.get(sym, sym), price=t["c"], change=t["c"] / p["c"] - 1,
+             date=t["t"], chart=chart_data(c, long=sig.rule in ("cjj_a", "cjj_f")))
+    return d
+
+
+CHART_DAYS = 60
+
+
+def chart_data(c, long=False):
+    """카드용 일봉 차트: 최근 60일 OHLCV + 이평선(5·10·20, 240·480 돌파 타법이면 240·480도)."""
+    closes = [x["c"] for x in c]
+    start = max(0, len(c) - CHART_DAYS)
+    ma = {}
+    for n in ((5, 10, 20, 240, 480) if long else (5, 10, 20)):
+        ma[n] = [round(sum(closes[i - n + 1:i + 1]) / n) if i >= n - 1 else None for i in range(start, len(c))]
+    return {"d": [[x["t"], round(x["o"]), round(x["h"]), round(x["l"]), round(x["c"]), round(x["v"])] for x in c[start:]],
+            "ma": ma}
+
+
+# ---------- 연습용 가짜 데이터 ----------
+MOCK2 = ("cjj_e", "cjj_g", "cjj_h", "cjj_i", "jmk_h", "jmk_i", "jmk_j", "jmk_k", "jmk_l", "jmk_m", "jmk_n", "jmk_o", "jmk_p", "jmk_q", "jmk_r")
+MOCK_NAMES = ["가나전자", "다라바이오", "마바로봇", "사아반도체", "자차에너지", "카타통신", "파하소재", "한빛테크", "누리광통신", "푸른AI", "새봄전선", "하늘바이오", "별빛로봇", "미래사료", "한결전기", "온새미바이오", "다온광통신", "해솔AI", "가람소재", "나래우주", "미르로보틱스", "도담헬스", "라온양자", "마루전선", "보람반도체", "새길제약", "아라테크", "초록매집", "바다소재", "구름전자", "들꽃제약", "은하기계", "솔빛화학"]
+
+
+def _bar(p, rnd, drift=0.0, vol=1e5, amp=0.012):
+    o = p * (1 + rnd.uniform(-0.008, 0.008))
+    c = o * (1 + drift + rnd.uniform(-amp, amp))
+    return {"o": o, "h": max(o, c) * (1 + rnd.uniform(0, 0.012)), "l": min(o, c) * (1 - rnd.uniform(0, 0.012)),
+            "c": c, "v": vol * rnd.uniform(0.7, 1.3)}
+
+
+def fake_candles(seed, pattern):
+    rnd = random.Random(seed)
+    out, p = [], 20000.0
+    n = 500
+    for i in range(n - 40):
+        if pattern == "cjj_a":
+            drift, amp = -0.0004, 0.01
+        else:
+            drift, amp = (-0.0025, 0.02) if i < 300 else (0.0, 0.012)
+        b = _bar(p, rnd, drift, amp=amp)
+        out.append(b); p = b["c"]
+    def add(drift, vol=1e5, **kw):
+        nonlocal p
+        b = _bar(p, rnd, drift, vol); b.update(kw); out.append(b); p = b["c"]; return b
+    if pattern == "cjj_a":
+        for _ in range(39):
+            add(-0.0004)
+        m240 = sum(x["c"] for x in out[-240:]) / 240
+        m480 = sum(x["c"] for x in out[-480:]) / 480
+        top = max(m240, m480) * 1.06
+        out.append({"o": p, "h": top * 1.02, "l": p * 0.99, "c": top, "v": 2.6e6})
+    elif pattern == "cjj_b":
+        for _ in range(30): add(0.0)
+        add(0.25, 1.5e6); add(0.12, 8e5); add(0.10, 6e5); add(0.06, 4e5)
+        for _ in range(4): add(0.03, 3e5)
+        m5 = sum(x["c"] for x in out[-5:]) / 5
+        out.append({"o": p * 0.99, "h": p * 1.01, "l": m5 * 0.995, "c": max(m5 * 1.01, p * 0.985), "v": 2.5e5})
+    elif pattern == "cjj_c":
+        for _ in range(22): add(0.0)
+        for d in (0.08, 0.09, 0.1, 0.07, 0.05):
+            add(d, 4e5)
+        for _ in range(11): add(-0.012, 1.2e5)
+        m10 = sum(x["c"] for x in out[-10:]) / 10
+        out.append({"o": m10 * 1.005, "h": m10 * 1.03, "l": m10 * 0.995, "c": m10 * 1.02, "v": 1.1e5})
+    elif pattern == "cjj_d":
+        for _ in range(36): add(0.0)
+        a = add(0.0, 2e6); a["c"] = a["o"] * 1.3; a["h"] = a["c"]; p = a["c"]
+        b = {"o": p * 1.05, "h": p * 1.1, "l": p * 0.88, "c": p * 0.9, "v": 3e6}; out.append(b); p = b["c"]
+        out.append({"o": p, "h": p * 1.3, "l": p * 0.99, "c": p * 1.3, "v": 2.4e6})
+    elif pattern == "jmk_a":
+        for _ in range(14): add(-0.004)
+        add(0.15, 9e5); add(0.06, 4e5); add(0.03, 2e5)
+        for _ in range(9): add(-0.015, 1.1e5)
+        m20 = sum(x["c"] for x in out[-20:]) / 20
+        out.append({"o": m20 * 1.01, "h": m20 * 1.02, "l": m20 * 0.99, "c": m20 * 1.0, "v": 1e5}); p = m20
+        out.append({"o": m20 * 0.995, "h": m20 * 1.02, "l": m20 * 0.985, "c": m20 * 1.01, "v": 1e5}); p = m20 * 1.01
+        for _ in range(11): add(0.0, 1e5, )
+        out.append({"o": p, "h": p * 1.09, "l": p * 0.995, "c": p * 1.08, "v": 5e5})
+    elif pattern == "jmk_b":
+        for _ in range(39): add(0.006)
+        m5 = (sum(x["c"] for x in out[-4:]) + p) / 5
+        out.append({"o": p * 0.998, "h": p * 1.02, "l": m5 * 0.998, "c": p * 1.012, "v": 1.3e5})
+    elif pattern == "jmk_d":
+        for _ in range(25): add(0.003)
+        for _ in range(12): add(-0.018)
+        a = {"o": p * 1.005, "h": p * 1.01, "l": p * 0.95, "c": p * 0.955, "v": 1.4e5}; out.append(a); p = a["c"]
+        b = {"o": p * 0.995, "h": p * 1.01, "l": p * 0.985, "c": p * 1.003, "v": 1.1e5}; out.append(b); p = b["c"]
+        out.append({"o": p * 1.005, "h": p * 1.06, "l": p * 1.0, "c": a["o"] * 0.995, "v": 2.2e5})
+    elif pattern in ("jmk_e", "jmk_f"):
+        for _ in range(180): add(-0.004)
+        for _ in range(25): add(0.0, 6e4)
+        lo = p
+        out.append({"o": p, "h": p * 1.25, "l": p * 0.99, "c": p * 1.06, "v": 9e5}); hammer = out[-1]; p = hammer["c"]
+        if pattern == "jmk_f":
+            add(-0.01, 2e5); add(-0.005, 1.5e5)
+            out[-1]["l"] = max(out[-1]["l"], hammer["l"] * 1.01); out[-2]["l"] = max(out[-2]["l"], hammer["l"] * 1.01)
+            out.append({"o": p, "h": hammer["h"] * 1.03, "l": p * 0.99, "c": hammer["h"] * 1.02, "v": 1.2e6})
+    elif pattern in MOCK2:
+        def B(o, h, l, cl, v=1e5):
+            nonlocal p
+            out.append({"o": o, "h": max(h, o, cl), "l": min(l, o, cl), "c": cl, "v": v}); p = cl
+        def M(n):
+            return sum(x["c"] for x in out[-n:]) / n
+        def flat(k, v=1e5, d=0.0):
+            for _ in range(k):
+                B(p, p * 1.006, p * 0.994, p * (1 + d), v)
+        if pattern == "cjj_e":
+            flat(30, 1e5, 0.004); q = p
+            B(q * 1.01, q * 1.06, q * 0.99, q * 0.995, 3e5)
+            B(q * 1.01, q * 1.02, q * 0.99, q * 0.998, 2e5)
+        elif pattern == "cjj_g":
+            for _ in range(60): B(p, p * 1.004, p * 0.99, p * 0.993, 1e5)
+            l1 = p * 0.99
+            B(p, p * 1.12, p * 0.995, p * 1.08, 1.5e6)
+            for _ in range(30): B(p, p * 1.01, p * 0.99, p * 1.0, 1.5e5)
+            for _ in range(20): B(p, p * 1.003, max(p * 0.99, l1 * 1.06), max(p * 0.994, l1 * 1.07), 1e5)
+            B(p, p * 1.06, p * 0.998, p * 1.05, 3e5)
+        elif pattern == "cjj_h":
+            flat(20, 5e4)
+            for v in (8e4, 1.2e5, 2e5): B(p, p * 1.02, p * 0.995, p * 1.015, v)
+            B(p, p * 1.04, p * 0.995, p * 1.035, 3.5e5)
+        elif pattern == "cjj_i":
+            flat(20)
+            B(p, p * 1.005, p * 0.98, p * 0.985, 1e5); y = out[-1]
+            B(y["l"], y["h"] * 1.06, y["l"] * 0.998, y["h"] * 1.05, 8e5)
+        elif pattern == "jmk_h":
+            flat(30); B(p, p * 1.16, p, p * 1.15, 1.5e6)
+            for _ in range(4): B(p, p * 1.003, p * 0.985, p * 0.99, 3e5)
+            m5 = (sum(x["c"] for x in out[-4:]) + p) / 5
+            B(m5 * 0.998, m5 * 1.03, m5 * 0.99, m5 * 1.02, 4e5)
+        elif pattern == "jmk_i":
+            flat(70)
+            for _ in range(3): B(p, p * 1.055, p * 0.998, p * 1.05, 6e5)
+            B(p * 1.001, p * 1.02, p * 0.99, p * 1.003, 2e5)
+        elif pattern == "jmk_j":
+            flat(30); q = p
+            B(q, q * 1.003, q * 0.94, q * 0.95, 1.5e5); B(q * 0.95, q * 0.975, q * 0.945, q * 0.97, 1.2e5)
+            B(q * 0.97, q * 1.015, q * 0.965, q * 1.01, 1.3e5)
+        elif pattern == "jmk_k":
+            flat(30)
+            for _ in range(3): B(p, p * 1.25, p, p * 1.25, 2e6)
+            for _ in range(3): B(p, p * 1.06, p * 0.99, p * 1.05, 8e5)
+            for _ in range(20): B(p, p * 1.005, p * 0.975, p * 0.98, 3e5)
+            flat(15, 2e5)
+            m20 = (sum(x["c"] for x in out[-19:]) + p * 1.03) / 20
+            B(m20 * 0.995, m20 * 1.02, m20 * 0.99, max(m20 * 1.01, p * 1.03), 3e5)
+        elif pattern == "jmk_l":
+            for _ in range(60): B(p, p * 1.004, p * 0.99, p * 0.992, 1e5)
+            flat(40, 5e4); q = p
+            B(q, q * 1.24, q, q * 1.22, 8e5)
+            for _ in range(5): B(p, p * 1.004, p * 0.993, p * 0.995, 1e5)
+            m5 = M(5); B(m5 * 0.995, m5 * 1.01, m5 * 0.99, m5 * 1.005, 1.1e5)
+        elif pattern == "jmk_m":
+            flat(60); base = p
+            for j in range(30):
+                q = base * (1 + 0.0015 * j); B(q, q * 1.01, q * 0.99, q * 1.001, 1e5)
+            B(p, p * 1.035, p * 0.995, p * 1.03, 2e5)
+        elif pattern == "jmk_n":
+            for _ in range(60): B(p, p * 1.003, p * 0.993, p * 0.996, 1e5)
+            for _ in range(8): B(p, p * 1.006, p * 0.998, p * 1.004, 1e5)
+            lvl0 = max(M(60), M(120)); B(p, lvl0 * 1.1, p * 0.995, lvl0 * 1.08, 6e5)
+            lvl = max(M(60), M(120))
+            for f in (1.06, 1.04, 1.03): B(p, p * 1.005, lvl * f * 0.995, lvl * f, 2e5)
+            B(lvl * 1.005, lvl * 1.03, lvl * 1.001, lvl * 1.02, 1.5e5)
+        elif pattern == "jmk_o":
+            flat(30); B(p, p * 1.30, p, p * 1.30, 2e6)
+            B(p, p * 1.03, p * 0.97, p * 0.99, 6e5); B(p, p * 1.02, p * 0.98, p * 1.005, 4e5)
+        elif pattern == "jmk_p":
+            flat(30, 1e5, 0.002)
+            for _ in range(3): B(p, p * 1.003, p * 0.975, p * 0.98, 1.2e5)
+            q = out[-3]["o"]; B(p, q * 1.03, p * 0.995, q * 1.02, 2.5e5)
+        elif pattern == "jmk_q":
+            for _ in range(30): B(p, p * 1.003, p * 0.985, p * 0.988, 1e5)
+            for _ in range(14): B(p, p * 1.006, p * 0.997, p * 1.002, 1e5)
+            for _ in range(3): B(p, p * 1.002, p * 0.996, p * 0.997, 1e5)
+            B(p, p * 1.045, p * 0.998, p * 1.04, 1.6e5)
+        elif pattern == "jmk_r":
+            flat(30)
+            for _ in range(15): B(p, p * 1.003, p * 0.99, p * 0.993, 1e5)
+            for _ in range(6): B(p, p * 1.004, p * 0.998, p * 1.001, 1e5)
+            for k in range(8):
+                m20 = M(20)
+                if k in (2, 5):
+                    B(p, m20 * 1.01, p * 0.997, min(p * 1.004, m20 * 0.995), 1.4e5)
+                else:
+                    B(p, p * 1.006, p * 0.998, p * 1.003, 1e5)
+            m20 = M(20); B(p, m20 * 1.04, p * 0.998, m20 * 1.03, 2e5)
+    elif pattern == "jmk_g":
+        for _ in range(30): add(0.008)
+        out.append({"o": p * 0.975, "h": p * 1.04, "l": p * 0.95, "c": p * 1.03, "v": 2e5})
+    elif pattern == "jmk_c":
+        for _ in range(30): add(0.006)
+        for _ in range(5): add(-0.012)
+        m20 = sum(x["c"] for x in out[-20:]) / 20
+        out.append({"o": m20 * 1.01, "h": m20 * 1.02, "l": m20 * 0.995, "c": m20 * 1.012, "v": 1.2e5}); p = m20 * 1.012
+        add(0.002); add(0.002)
+        m5 = sum(x["c"] for x in out[-4:]) / 4
+        out.append({"o": p, "h": p * 1.05, "l": p * 0.995, "c": p * 1.04, "v": 2e5})
+    else:
+        for _ in range(40): add(0.0)
+    out = out[-n:]
+    for i, x in enumerate(out):
+        x["t"] = (dt.date.today() - dt.timedelta(days=len(out) - 1 - i)).isoformat()
+    return out
+
+
+async def scan_mock():
+    pats = ["cjj_a", "cjj_b", "cjj_c", "cjj_d", "cjj_e", "cjj_f", "cjj_g", "cjj_h", "cjj_i", "jmk_a", "none", "none", "none", "jmk_b", "jmk_c", "jmk_d", "jmk_e", "jmk_f", "jmk_g", "jmk_h", "jmk_i", "jmk_j", "jmk_k", "jmk_l", "jmk_m", "jmk_n", "jmk_o", "jmk_p", "jmk_q", "jmk_r"]
+    out = []
+    for i, n in enumerate(MOCK_NAMES):
+        sym = f"9{i:05d}"
+        names[sym] = n
+        c = fake_candles({"jmk_a": 8, "jmk_b": 8, "jmk_c": 1, "jmk_e": 1}.get(pats[i % len(pats)], i + 1), pats[i % len(pats)])
+        for sig in rules.run_daily(c):
+            out.append(pack(sym, c, sig))
+    return out, len(MOCK_NAMES)
+
+
+async def notify(new):
+    if not (TG_TOKEN and TG_CHAT and new):
+        return
+    lines = [f"🔔 {s['stock']} · {s['name']} ({s['channel']})\n{s.get('story','')}\n진입 {s['entry']:,} / 손절 {s['stop']:,} / 목표 {s['target']:,}"
+             for s in new[:10]]
+    async with httpx.AsyncClient(timeout=10) as h:
+        await h.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage",
+                     data={"chat_id": TG_CHAT, "text": "\n\n".join(lines)})
+
+
+async def scan_once(toss):
+    state["running"] = True
+    try:
+        sigs, n = await (scan_mock() if MOCK else scan_real(toss))
+        sigs = merge(sigs)
+        today = dt.date.today().isoformat()
+        key = lambda s: f"{today}:{s['symbol']}:{'+'.join(s['rules'])}"
+        new = [s for s in sigs if key(s) not in seen]
+        for s in sigs:
+            seen.add(key(s))
+        state.update(signals=sigs, universe=n, scanned_at=dt.datetime.now(KST).isoformat(timespec="seconds"),
+                     error=None)
+        await notify(new)
+    except Exception as e:  # 스캔 실패해도 서버는 계속
+        state["error"] = f"{type(e).__name__}: {e}"
+    finally:
+        state["running"] = False
+
+
+async def loop():
+    toss = None if MOCK else Toss(CID, SECRET)
+    await scan_once(toss)
+    closed_done = nxt_done = None
+    while True:
+        await asyncio.sleep(60)
+        now = dt.datetime.now(KST)
+        # 장 마감 직후(15:35) 확정 일봉으로 점검
+        if now.weekday() < 5 and now.time() >= dt.time(15, 35) and closed_done != now.date():
+            closed_done = now.date()
+            await scan_once(toss)
+        # NXT 애프터마켓 종료(20:00) 후 한 번 더 점검
+        elif now.weekday() < 5 and now.time() >= dt.time(20, 10) and nxt_done != now.date():
+            nxt_done = now.date()
+            await scan_once(toss)
+        elif SCAN_INTRADAY and market_open() and now.minute % SCAN_MIN == 0:
+            await scan_once(toss)
+
+
+@app.on_event("startup")
+async def _start():
+    asyncio.create_task(loop())
+
+
+@app.get("/api/signals")
+async def api_signals():
+    return JSONResponse({**state, "params": rules.PARAMS, "tabs": rules.TAB_INFO,
+                         "market_open": market_open()})
+
+
+@app.get("/")
+async def index():
+    return FileResponse(os.path.join(HERE, "static", "index.html"))

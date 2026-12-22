@@ -1,0 +1,100 @@
+"""토스증권 Open API 클라이언트 (시세 조회 전용, 주문 기능 없음)."""
+from __future__ import annotations
+import asyncio, time
+import httpx
+
+BASE = "https://openapi.tossinvest.com"
+
+
+class RateLimiter:
+    def __init__(self, per_sec: float):
+        self.gap = 1.0 / per_sec
+        self.next = 0.0
+        self.lock = asyncio.Lock()
+
+    async def wait(self):
+        async with self.lock:
+            now = time.monotonic()
+            if self.next > now:
+                await asyncio.sleep(self.next - now)
+            self.next = max(now, self.next) + self.gap
+
+
+class Toss:
+    def __init__(self, client_id: str, client_secret: str):
+        self.cid, self.secret = client_id, client_secret
+        self.token, self.token_exp = None, 0.0
+        self.http = httpx.AsyncClient(base_url=BASE, timeout=15)
+        # 문서의 그룹별 한도보다 조금 낮게
+        self.lim = {"chart": RateLimiter(15), "data": RateLimiter(10), "rank": RateLimiter(4),
+                    "stock_all": RateLimiter(0.8), "sector": RateLimiter(3)}
+        self.tok_lock = asyncio.Lock()
+
+    async def _token(self):
+        async with self.tok_lock:
+            if self.token and time.time() < self.token_exp - 60:
+                return self.token
+            r = await self.http.post("/oauth2/token", data={
+                "grant_type": "client_credentials", "client_id": self.cid, "client_secret": self.secret})
+            r.raise_for_status()
+            j = r.json()
+            self.token = j["access_token"]
+            self.token_exp = time.time() + int(j.get("expires_in", 3600))
+            return self.token
+
+    async def get(self, path, group, **params):
+        for attempt in range(3):
+            await self.lim[group].wait()
+            tok = await self._token()
+            r = await self.http.get(path, params=params, headers={"Authorization": f"Bearer {tok}"})
+            if r.status_code == 429:
+                await asyncio.sleep(1 + attempt)
+                continue
+            if r.status_code == 401:
+                self.token = None
+                continue
+            r.raise_for_status()
+            return r.json().get("result")
+        r.raise_for_status()
+
+    async def daily_candles(self, symbol, count=560):
+        """일봉 count개 (240·480일선 계산+차트용으로 기본 560개, 200개씩 나눠 조회)."""
+        out, before = [], None
+        while len(out) < count:
+            params = dict(symbol=symbol, interval="1d", count=min(200, count - len(out)))
+            if before:
+                params["before"] = before
+            res = await self.get("/api/v1/candles", "chart", **params)
+            out += [{"t": x["timestamp"][:10], "o": float(x["openPrice"]), "h": float(x["highPrice"]),
+                     "l": float(x["lowPrice"]), "c": float(x["closePrice"]), "v": float(x["volume"])}
+                    for x in res["candles"]]
+            before = res.get("nextBefore")
+            if not before or not res["candles"]:
+                break
+        seen, uniq = set(), []
+        for x in out:
+            if x["t"] not in seen:
+                seen.add(x["t"]); uniq.append(x)
+        uniq.reverse()  # 오래된 것 -> 최신
+        return uniq
+
+    async def rankings(self, type_, duration="realtime", count=100):
+        res = await self.get("/api/v1/rankings", "rank", type=type_, marketCountry="KR",
+                             duration=duration, count=count, excludeInvestmentCaution="true")
+        return res["rankings"]
+
+    async def all_stocks(self, market):
+        return await self.get("/api/v1/stocks/all", "stock_all", market=market,
+                              securityType="STOCK", commonShare="true")
+
+    async def sectors(self):
+        return await self.get("/api/v1/sectors", "sector")
+
+    async def sector_rankings(self):
+        res = await self.get("/api/v1/sectors/rankings", "sector", type="TOP_GAINERS",
+                             marketCountry="KR", duration="1d")
+        return res.get("rankings", []) if isinstance(res, dict) else res
+
+    async def sector_stocks(self, sector_id):
+        res = await self.get(f"/api/v1/sectors/{sector_id}/stocks", "sector", marketCountry="KR")
+        return res["stocks"]

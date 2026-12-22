@@ -1,0 +1,12 @@
+[Unit]
+Description=SignalFinder
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/signal-finder
+EnvironmentFile=%h/signal-finder/.env
+ExecStart=%h/signal-finder/venv/bin/uvicorn server:app --host 0.0.0.0 --port 8080
+Restart=always
+
+[Install]
+WantedBy=default.target
