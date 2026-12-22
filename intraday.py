@@ -56,6 +56,7 @@ class Watch:
     def __init__(self, names):
         self.names, self.bars, self.at, self.base = names, {}, {}, {}
         self.uni, self.day = set(), ""
+        self.extra = lambda: ()           # 거래 상위가 아니어도 늘 볼 종목 (내일 아침 목록)
         self.now, self.past = {}, {}      # now: 지금 자리 {종목: 파동}, past: 오늘 나온 기록 {(종목, 1파 시각, 종류): 기록}
         self.scanned_at, self.error, self.busy = None, None, False
 
@@ -162,7 +163,7 @@ async def cycle(toss, w: Watch, on_break=None):
                 hits.append(sym)
             await asyncio.sleep(0)
 
-    todo = sorted(w.uni | set(w.now))
+    todo = sorted(w.uni | set(w.now) | {s for s in w.extra() if s in w.names})
     await asyncio.gather(*(one(s) for s in todo))
     if todo and fails == len(todo):
         raise RuntimeError("분봉을 하나도 못 받았어요")
