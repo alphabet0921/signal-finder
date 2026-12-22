@@ -22,7 +22,7 @@ PARAMS = {
     "move": 0.03,                       # 결과를 셀 때 쓰는 폭 (시초가에서 ±3%)
 }
 LINES = (5, 20, 60, 112, 224, 448)      # 사용자의 토스 일봉 차트에 켜져 있는 이평선
-TOP, TEST_DAYS, CHART = 7, 240, 60
+TEST_DAYS, CHART = 240, 60
 WATCH_ONLY = {"cjj_f", "jmk_e", "pre_cjj_a", "pre_jmk_d"}      # 관심 등록·확인 대기라 다음 날 아침 매수와는 안 맞는다
 HOLD = ("급등 후 거래 줄며 자리 지킴", "주마카세", ["X36Hi0jr6vs"])
 
@@ -210,7 +210,7 @@ class Build:
         if not self.stats:
             return False
         asof = max([c["asof"] for c in self.cards] + [r["date"] for r in self.results] + [data["asof"]]) or self.now.date().isoformat()
-        cards = sorted((c for c in self.cards if c["asof"] == asof), key=lambda c: (-c["score"], -c["amount"]))[:TOP]
+        cards = sorted((c for c in self.cards if c["asof"] == asof), key=lambda c: (-c["score"], -c["amount"]))
         if self.results and asof > data["asof"]:
             data["history"] = ([{"asof": data["asof"], "rows": self.results}] + data["history"])[:10]
         data.update(asof=asof, final=self.now.time() >= dt.time(20, 0) or asof < self.now.date().isoformat(), picks=cards, stats=self.stats)
