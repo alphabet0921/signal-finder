@@ -239,7 +239,7 @@ function candles(ch){if(!ch||!ch.d||!ch.d.length)return'';const MC=ch.unit?MA5:M
  (ch.lines||[]).forEach(([v,col])=>g+=`<line x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`);
  g+=`<line x1="0" x2="${W}" y1="${P+G/2}" y2="${P+G/2}" stroke="#e5e8eb"/>`;
  const lg=Object.keys(ch.ma).map(k=>`<span style="color:${MC[k]}">${k}${ch.unit||'일'}</span>`).join(' ');
- const mk=(ch.marks||[]).map(([i,v,t,d])=>`<i class="mk ${t==='돌파'?'buy':''}" style="left:${Math.min(95,Math.max(4,(i*bw+bw/2)/W*100)).toFixed(1)}%;top:calc(${(y(v)/H*100).toFixed(1)}% ${d==='up'?'- 12px':'+ 13px'})">${t}</i>`).join('');
+ const mk=(ch.marks||[]).map(([i,v,t,d])=>`<i class="mk ${isNaN(t)?'buy':''}" style="left:${Math.min(95,Math.max(4,(i*bw+bw/2)/W*100)).toFixed(1)}%;top:calc(${(y(v)/H*100).toFixed(1)}% ${d==='up'?'- 12px':'+ 13px'})">${t}</i>`).join('');
  const sv=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg>`;
  return`<div class="cht">${mk?`<div class="plt">${sv}${mk}</div>`:sv}<div class="lg">${lg}<span>거래량</span></div></div>`}
 async function load(){try{const r=await fetch('/api/signals',{cache:'no-store'});D=await r.json();if(T!=='edu'&&!(T==='sig'&&V==='wave')&&document.activeElement?.id!=='ckq')render()}catch(e){document.getElementById('meta').textContent='서버 연결 실패'}}
@@ -373,20 +373,21 @@ const capW=n=>n==null?'':n>=1e12?`${Math.floor(n/1e12)}조${Math.round(n%1e12/1e
 const tags=s=>(s.cap?`<span class="tg">시총 ${capW(s.cap)}</span>`:'')+(s.themes||[]).map(t=>`<span class="tg">${ESC(t)}</span>`).join('');
 const segs=()=>`<div class="seg" style="flex-basis:100%;margin:0">${[['wave','5분봉 3파'],['day','일봉'],['list','일봉 목록']].map(([k,n])=>`<button class="${V===k?'on':''}" onclick="setV('${k}')">${n}</button>`).join('')}</div>`;
 function setV(v){V=v;SIG='';render();scrollTo(0,0);if(v==='wave')loadW()}
-function setF(k){if(V==='wave'){WF=k;WV=null}else DF=k;SIG='';render();if(V==='wave')loadW()}
-async function loadW(){if(T!=='sig'||V!=='wave'||document.hidden)return;const f=WF;try{const r=await fetch('/api/waves'+(f==='past'?'?past=1':''),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(f!==WF)return;WV=j;WE=0}catch(e){WE=1}if(T==='sig'&&V==='wave')render()}
+function setF(k){if(V==='wave'){const f=wfq(WF);WF=k;if(wfq(k)!==f)WV=null}else DF=k;SIG='';render();if(V==='wave')loadW()}
+const wfq=f=>f.startsWith('past')?f.slice(5):'';
+async function loadW(){if(T!=='sig'||V!=='wave'||document.hidden)return;const f=wfq(WF);try{const r=await fetch('/api/waves'+(f?'?past='+f:''),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(f!==wfq(WF))return;WV=j;WE=0}catch(e){WE=1}if(T==='sig'&&V==='wave')render()}
 const deckKey=()=>V==='wave'?'w'+WF:'d'+DF;
-function deckList(){if(V==='wave')return WV?WV.cards:null;if(!D)return null;
+function deckList(){if(V==='wave')return WV?WV.cards.filter(s=>WF!=='ride'||s.ride):null;if(!D)return null;
  return D.signals.filter(s=>DF==='all'||(DF==='five'?(s.rules||[s.rule]).some(r=>FIVE.includes(r)):(s.channels||[s.channel]).includes(DF)))}
 const cid=s=>s.id||s.symbol;
 function deckRender(){const m=document.getElementById('main'),c=document.getElementById('chips'),L=deckList(),w=V==='wave';
- document.getElementById('ttl').textContent='노려볼 자리';
+ document.getElementById('ttl').textContent='노려볼 자리';const tl=w&&wfq(WF)&&L&&L.length?` · 목표 ${L.filter(s=>s.end==='target').length} 손절 ${L.filter(s=>s.end==='stop').length} 진행 ${L.filter(s=>s.end==='open').length}`:'';
  const src=w?WV:D;
- document.getElementById('meta').textContent=(w&&WE)?'서버 연결 실패':!src?'불러오는 중…':(src.mock?'연습 데이터 · ':'')+(src.scanned_at?`${src.scanned_at.slice(11,16)} 확인 · ${src.universe}종목`:'첫 확인 중이에요. 몇 분 걸려요')+(!w&&src.provisional?' · 장중 잠정':'');
+ document.getElementById('meta').textContent=(w&&WE)?'서버 연결 실패':!src?'불러오는 중…':(src.mock?'연습 데이터 · ':'')+(src.scanned_at?`${src.scanned_at.slice(11,16)} 확인 · ${src.universe}종목${tl}`:'첫 확인 중이에요. 몇 분 걸려요')+(!w&&src.provisional?' · 장중 잠정':'');
  const n=k=>D?D.signals.filter(s=>k==='five'?(s.rules||[s.rule]).some(r=>FIVE.includes(r)):(s.channels||[s.channel]).includes(k)).length:0;
- const ch=w?[['now','지금 자리'],['past',`오늘 돌파 기록${WV?' '+WV.n_past:''}`]]:[['all','전체'],['five','5일선 '+n('five')],['초절정매집차트','초절정 '+n('초절정매집차트')],['주마카세','주마카세 '+n('주마카세')]];
+ const ch=w?[['now','전체'],['ride','5선 타는 중'],['past-ride',`5선 기록${WV?' '+WV.n_past.ride:''}`],['past-break',`돌파 기록${WV?' '+WV.n_past.break:''}`]]:[['all','전체'],['five','5일선 '+n('five')],['초절정매집차트','초절정 '+n('초절정매집차트')],['주마카세','주마카세 '+n('주마카세')]];
  c.innerHTML=segs()+`<div class="row2">${ch.map(([k,t])=>`<button class="chip sm ${(w?WF:DF)===k?'on':''}" onclick="setF('${k}')">${t}</button>`).join('')}</div>`;
- if(!L||!L.length){SIG='';const er=src&&src.error;m.innerHTML=(er?`<div class="banner err" style="margin:0 16px">${ESC(er)}</div>`:'')+`<div class="empty">${!L?'불러오는 중…':w?(WF==='now'?'지금은 언덕 앞에 온 종목이 없어요.<br>1분마다 다시 찾고 있어요.':'오늘은 아직 언덕을 넘은 종목이 없어요.'):'지금은 여기에 맞는 종목이 없어요.'}</div>`;return}
+ if(!L||!L.length){SIG='';const er=src&&src.error;m.innerHTML=(er?`<div class="banner err" style="margin:0 16px">${ESC(er)}</div>`:'')+`<div class="empty">${!L?'불러오는 중…':w?(wfq(WF)?'오늘은 아직 나온 자리가 없어요.':'지금은 맞는 종목이 없어요.<br>1분마다 다시 찾고 있어요.'):'지금은 여기에 맞는 종목이 없어요.'}</div>`;return}
  // 순서와 내용이 같으면 그대로 두고, 바뀌었으면 보던 종목 자리를 지킨 채 다시 그린다
  const sig=deckKey()+L.map(s=>cid(s)+s.price+s.stage+(s.end||'')+(s.cap||'')).join();if(sig===SIG)return;
  const old=document.getElementById('deck'),keepY=old&&old.children[idx()]?old.children[idx()].scrollTop:0,same=SIG.startsWith(deckKey());SIG=sig;
@@ -403,15 +404,15 @@ function go(d){const k=document.getElementById('deck');k.scrollTo({left:(idx()+d
 function more(id,b){OPEN[id]=!OPEN[id];const L=deckList(),s=L.find(x=>cid(x)===id),p=b.closest('.pg'),y=p.scrollTop;p.innerHTML=page(s);p.scrollTop=OPEN[id]?y+160:y}
 function page(s){const w=V==='wave',id=cid(s),A=w?[]:[s].concat(s.also||[]),n=A.length;
  const END={target:'<b class="hot">목표까지 갔어요</b>',stop:'<b>손절선을 먼저 깼어요</b>',open:'<b>아직 진행 중이에요</b>'};
- const why=w?(s.end?`${s.at} 돌파, ${won(s.paid)}원. ${END[s.end]} · 최고 ${pct(s.best)}`:`<b class="${s.stage==='break'?'hot':''}">${s.stage==='break'?'언덕 돌파':'언덕까지 '+(s.to_hill*100).toFixed(1)+'%'}</b> ${ESC(s.line)}`)
+ const why=w?(s.end?`${s.at} ${WF==='past-ride'?'5선 타기 시작':'돌파'}, ${won(s.paid)}원. ${END[s.end]} · 최고 ${pct(s.best)}`:`<b class="${s.stage!=='ready'?'hot':''}">${s.ride?'5선 타는 중':s.stage==='break'?'언덕 돌파':'언덕까지 '+(s.to_hill*100).toFixed(1)+'%'}</b> ${ESC(s.line)}`)
   :`<b>${n>1?`${n}개 겹침 · `:''}${A.map(a=>a.name).join(' + ')}</b>`;
- const lv=w?[['언덕(매수)',s.entry,''],['손절',s.stop,'dn'],['목표',s.t1,'up']]:[['진입',s.entry,''],['손절',n>1?Math.max(...A.map(a=>a.stop).filter(x=>x<s.price)):s.stop,'dn'],['목표',s.target,'up']];
- const det=!OPEN[id]?'':w?`<ul>${s.reasons.map(r=>`<li>${r}</li>`).join('')}</ul><div class="scn"><div><b class="dn">손절</b>5분봉이 ${won(s.stop)}원 아래로 마감하면 정리. 2파 저점 ${won(s.last_stop)}원을 깨면 3파가 아니에요.</div><div><b class="up">익절</b>1차 ${won(s.t1)}원 (1파의 1.618배), 2차 ${won(s.t2)}원 (2.618배)</div></div>`
+ const lv=w?[[s.ride?'지금 매수':'언덕(매수)',s.entry,''],['손절',s.stop,'dn'],['목표',s.t1,'up']]:[['진입',s.entry,''],['손절',n>1?Math.max(...A.map(a=>a.stop).filter(x=>x<s.price)):s.stop,'dn'],['목표',s.target,'up']];
+ const det=!OPEN[id]?'':w?`<ul>${s.reasons.map(r=>`<li>${r}</li>`).join('')}</ul><div class="scn"><div><b class="dn">손절</b>5분봉이 ${won(s.stop)}원 아래로 마감하면 정리${s.ride?' (20선을 놓친 자리)':''}. 2파 저점 ${won(s.last_stop)}원을 깨면 3파가 아니에요.</div><div><b class="up">익절</b>1차 ${won(s.t1)}원 (1파의 1.618배), 2차 ${won(s.t2)}원 (2.618배)</div></div>`
   :A.map(a=>`<div class="mh">${a.name} <small>${a.channel}</small></div><p class="story" style="margin-top:6px">${a.story||''}</p><div class="scn">${a.trigger?`<div><b>확인</b>${a.trigger}</div>`:''}<div><b class="dn">손절</b>${a.stop_rule||''}</div><div><b class="up">익절</b>${a.take_rule||''}</div></div>`).join('');
  return`<div class="in"><div class="row" style="align-items:flex-start"><div><span class="nm">${ESC(s.stock)}</span><br>${tags(s)}</div><div style="flex:none"><span class="px">${won(s.price)}원</span>${s.change==null?'':`<span class="chg ${s.change>=0?'up':'dn'}">${pct(s.change)}</span>`}</div></div>
 ${candles(s.chart)}<p class="why">${why}</p><div class="lv">${lv.map(([t,v,k])=>`<div><small>${t}</small><span class="${k}">${won(v)}</span></div>`).join('')}</div>
 <button class="back" style="align-self:center;margin-top:6px" onclick="more('${id}',this)">${OPEN[id]?'접기':'왜 떴는지 보기'}</button>${det}</div>`}
 addEventListener('resize',()=>{const k=document.getElementById('deck');if(!k)return;const L=deckList(),i=Math.max(0,L.findIndex(s=>cid(s)===AT[deckKey()]));fit();k.scrollLeft=i*k.clientWidth});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();loadW()}});
-render();load();loadW();setInterval(load,60000);setInterval(loadW,20000);
+render();load();loadW();setInterval(load,60000);setInterval(()=>{if(!wfq(WF)||Date.now()%60000<20000)loadW()},20000);
 </script></body></html>

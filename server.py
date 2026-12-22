@@ -444,7 +444,7 @@ async def loop():
 async def notify_waves(cards):
     if not (TG_TOKEN and TG_CHAT and cards):
         return
-    lines = [f"⚡ {c['stock']} · 5분봉 1파 언덕 돌파\n{c['line']}\n언덕 {c['entry']:,} / 손절 {c['stop']:,} / 목표 {c['t1']:,}" for c in cards[:10]]
+    lines = [f"⚡ {c['stock']} · 5분봉 {'5선 타는 중' if c['ride'] else '1파 언덕 돌파'}\n{c['line']}\n매수 {c['entry']:,} / 손절 {c['stop']:,} / 목표 {c['t1']:,}" for c in cards[:10]]
     async with httpx.AsyncClient(timeout=10) as h:
         await h.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage", data={"chat_id": TG_CHAT, "text": "\n\n".join(lines)})
 
@@ -485,11 +485,11 @@ async def api_signals():
 
 
 @app.get("/api/waves")
-async def api_waves(past: int = 0):
-    """5분봉 3파 자리. past=1 이면 오늘 이미 언덕을 넘은 자리의 결과."""
+async def api_waves(past: str = ""):
+    """5분봉 3파 자리. past=ride|break 이면 오늘 나온 그 종류 자리의 결과."""
     return JSONResponse({"mock": MOCK, "day": watch.day, "scanned_at": watch.scanned_at, "error": watch.error, "busy": watch.busy,
-                         "universe": len(watch.bars), "n_past": len(watch.past),
-                         "cards": [themes.tag(c) for c in (watch.history() if past else watch.current())]})
+                         "universe": len(watch.bars), "n_past": {k: watch.count(k) for k in intraday.NAMES},
+                         "cards": [themes.tag(c) for c in (watch.history(past) if past in intraday.NAMES else watch.current())]})
 
 
 CHECK_DAYS = 15
