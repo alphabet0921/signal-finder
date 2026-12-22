@@ -157,6 +157,7 @@ class Signal:
     take_rule: str = ""
     sources: list[str] = field(default_factory=list)
     confirmed: bool = True
+    trigger: str = ""   # 돌파 전 자리에서 무엇이 나오면 확인인지
 
     def to_dict(self):
         return asdict(self)

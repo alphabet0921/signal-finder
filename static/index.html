@@ -53,7 +53,7 @@ input{font:16px Pretendard,sans-serif}
 .q{font-weight:700;font-size:19px;letter-spacing:-.02em;margin:0}.res{font-weight:700;font-size:17px;margin:18px 0 0}.big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
 button:focus-visible{outline:3px solid #90c2ff;outline-offset:2px}
 </style></head><body>
-<header><h1 id="ttl">오늘의 추천</h1><div class="meta" id="meta">불러오는 중…</div><div class="chips" id="chips"></div></header>
+<header><h1 id="ttl">노려볼 자리</h1><div class="meta" id="meta">불러오는 중…</div><div class="chips" id="chips"></div></header>
 <main id="main"></main>
 <nav><button id="t1" class="on" onclick="tab('sig')">추천</button><button id="t4" onclick="tab('edu')">학습</button><button id="t2" onclick="tab('con')">개념</button><button id="t3" onclick="tab('rules')">조건</button></nav>
 <script>
@@ -212,22 +212,24 @@ const CONCEPTS=[
 ['추세 판단','음봉 마감 2일 연속이면 꺾일 수 있어요. 다음날 5일선을 지지하며 올라서면 괜찮고, 다음 목표는 전고점 돌파.','FN8fhlOqezs'],
 ['제외','시총 작고 거래 적은 점상은 상한가 법칙에서 제외. 추격 금지.','FN8fhlOqezs']]}
 ];
-let D=null,F='all',T='sig';
+const ESC=x=>String(x).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+let D=null,F='all',T='sig',CK='',CR=null;
 const won=n=>Math.round(n).toLocaleString('ko-KR');
 const pct=x=>(x>=0?'+':'')+(x*100).toFixed(2)+'%';
 const MAC={5:'#f5a623',10:'#00a86b',20:'#8e5cf7',60:'#6b7684',240:'#191f28',480:'#b0b8c1'};
 function candles(ch){if(!ch||!ch.d||!ch.d.length)return'';const d=ch.d,n=d.length,W=330,H=150,VH=34,G=6,P=H-VH-G;
- let hi=-1/0,lo=1/0;d.forEach(r=>{hi=Math.max(hi,r[2]);lo=Math.min(lo,r[3])});for(const k in ch.ma)ch.ma[k].forEach(v=>{if(v!=null){hi=Math.max(hi,v);lo=Math.min(lo,v)}});
+ let hi=-1/0,lo=1/0;d.forEach(r=>{hi=Math.max(hi,r[2]);lo=Math.min(lo,r[3])});for(const k in ch.ma)ch.ma[k].forEach(v=>{if(v!=null){hi=Math.max(hi,v);lo=Math.min(lo,v)}});(ch.lines||[]).forEach(([v])=>{hi=Math.max(hi,v);lo=Math.min(lo,v)});
  const y=v=>4+(hi-v)/((hi-lo)||1)*(P-8),bw=W/n,vm=Math.max(...d.map(r=>r[5]))||1;let g='';
  d.forEach((r,i)=>{const[,o,h,l,c,v]=r,x=i*bw+bw/2,up=c>=o,col=up?'#f04452':'#3182f6',t=y(Math.max(o,c)),bh=Math.max(1,Math.abs(y(o)-y(c)));
   g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(h).toFixed(1)}" y2="${y(l).toFixed(1)}" stroke="${col}" stroke-width="1"/>`+
   `<rect x="${(x-bw*0.36).toFixed(1)}" y="${t.toFixed(1)}" width="${(bw*0.72).toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}"/>`+
   `<rect x="${(x-bw*0.36).toFixed(1)}" y="${(H-v/vm*VH).toFixed(1)}" width="${(bw*0.72).toFixed(1)}" height="${(v/vm*VH).toFixed(1)}" fill="${col}" opacity=".45"/>`});
  for(const k in ch.ma){const pts=ch.ma[k].map((v,i)=>v==null?null:`${(i*bw+bw/2).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(' ');if(pts)g+=`<polyline fill="none" stroke="${MAC[k]||'#999'}" stroke-width="1.2" points="${pts}"/>`}
+ (ch.lines||[]).forEach(([v,col])=>g+=`<line x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`);
  g+=`<line x1="0" x2="${W}" y1="${P+G/2}" y2="${P+G/2}" stroke="#e5e8eb"/>`;
  const lg=Object.keys(ch.ma).map(k=>`<span style="color:${MAC[k]}">${k}일</span>`).join(' ');
  return`<div class="cht"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg><div class="lg">${lg}<span>거래량</span></div></div>`}
-async function load(){try{const r=await fetch('/api/signals',{cache:'no-store'});D=await r.json();if(T!=='edu')render()}catch(e){document.getElementById('meta').textContent='서버 연결 실패'}}
+async function load(){try{const r=await fetch('/api/signals',{cache:'no-store'});D=await r.json();if(T!=='edu'&&document.activeElement?.id!=='ckq')render()}catch(e){document.getElementById('meta').textContent='서버 연결 실패'}}
 function tab(t){T=t;[['sig','t1'],['con','t2'],['rules','t3'],['edu','t4']].forEach(([k,id])=>document.getElementById(id).classList.toggle('on',k===t));render()}
 function chips(){const tabs=D.tabs,S=D.signals,has=(s,ch)=>(s.channels||[s.channel]).includes(ch),rs=s=>s.rules||[s.rule];
  let h=`<button class="chip ${C==='all'?'on':''}" onclick="C='all';F='all';render()">전체 ${S.length}</button>`;
@@ -237,32 +239,37 @@ function chips(){const tabs=D.tabs,S=D.signals,has=(s,ch)=>(s.channels||[s.chann
   for(const[k,[nm,ch]]of Object.entries(tabs))if(ch===C&&cnt[k])h+=`<button class="chip sm ${F===k?'on':''}" onclick="F='${k}';render()">${nm} ${cnt[k]}</button>`;h+='</div>'}
  return h}
 function render(){if(T==='edu')return eduRender();if(!D)return;const m=document.getElementById('main'),c=document.getElementById('chips');
- document.getElementById('meta').textContent=(D.mock?'연습 데이터 · ':'')+(D.scanned_at?`${D.scanned_at.slice(11,16)} 스캔 · ${D.universe}종목 검사`:'첫 스캔 중…')+(D.price_at?` · 가격 ${D.price_at.slice(11,16)} 기준`:'')+' · 장 마감 후 일봉 점검';
- if(T==='sig'){document.getElementById('ttl').textContent='오늘의 추천';c.innerHTML=chips();
+ document.getElementById('meta').textContent=(D.mock?'연습 데이터 · ':'')+(D.scanned_at?`${D.scanned_at.slice(11,16)} 스캔 · ${D.universe}종목 검사`:'첫 스캔 중…')+(D.price_at?` · 가격 ${D.price_at.slice(11,16)} 기준`:'')+(D.provisional?' · 장중 잠정, 종가에 바뀔 수 있어요':'');
+ if(T==='sig'){document.getElementById('ttl').textContent='노려볼 자리';c.innerHTML=chips();
   let L=D.signals.filter(s=>(C==='all'||(s.channels||[s.channel]).includes(C))&&(F==='all'||(s.rules||[s.rule]).includes(F)));let h='';
   if(D.mock)h+='<div class="banner">토스 API 키를 넣기 전이라 가짜 종목으로 보여주는 중이에요.</div>';
   if(D.error)h+=`<div class="banner err">${D.error}</div>`;
-  h+=L.length?L.map((s,i)=>card(s,D.signals.indexOf(s))).join(''):'<div class="empty">오늘은 두 유튜버 기준에 맞는 자리가 없어요.<br>없을 땐 쉬는 것도 매매예요.</div>';m.innerHTML=h}
+  h+=ckView()+`<p class="note" style="margin-bottom:12px">타점이 지나기 전에 보는 자리예요. 이미 슈팅이 나온 종목은 뺐어요. 아직 확인된 게 아니니 손절 기준을 먼저 보세요.</p>`;
+  h+=L.length?L.map((s,i)=>card(s,D.signals.indexOf(s))).join(''):'<div class="empty">지금은 여기에 맞는 종목이 없어요.<br>없을 땐 쉬는 것도 매매예요.</div>';m.innerHTML=h}
  else if(T==='con'){document.getElementById('ttl').textContent='개념 정리';c.innerHTML=conChips();m.innerHTML=conView()}
  else{document.getElementById('ttl').textContent='조건';c.innerHTML='';m.innerHTML=rulesView()}}
+// 종목 하나를 최근 15일로 되감아 보기
+function ckView(){let r='';if(CR){if(CR.busy)r='<p class="note">확인하는 중…</p>';else if(!CR.found)r=`<p class="note">${CR.error?'지금은 조회가 안 돼요. 잠시 뒤 다시 해보세요.':CR.like.length?'혹시 이 종목인가요?':'그 이름의 종목을 못 찾았어요.'}</p><div class="src">${CR.like.map((n,i)=>`<button class="chip sm" style="background:var(--soft)" onclick="CK=CR.like[${i}];ckGo()">${ESC(n)}</button>`).join('')}</div>`;
+ else{const L=CR.days.filter(d=>d.rules.length);r=`<div class="mh">${ESC(CR.name)} <small>최근 ${CR.days.length}일</small></div>${candles(CR.chart)}`+(L.length?`<div class="scn">${L.map(d=>`<div><b>${d.date.slice(5).replace('-','/')}</b><span><b class="${d.stage==='early'?'dn':'up'}">${d.stage==='early'?'노려볼 자리':'슈팅 나온 날'}</b> ${pct(d.change)}<br>${d.rules.map(k=>D.tabs[k][0]).join(', ')}</span></div>`).join('')}</div>`:'<p class="note">최근에는 걸린 조건이 없어요.</p>')}}
+ return`<div class="card" style="padding:14px 16px"><form style="display:flex;gap:8px" onsubmit="event.preventDefault();ckGo()"><input id="ckq" aria-label="종목 이름" placeholder="종목 이름으로 확인" value="${ESC(CK)}" oninput="CK=this.value" style="flex:1;border:0;background:var(--soft);border-radius:12px;padding:0 14px;min-height:44px"><button class="chip on" style="border-radius:12px;min-height:44px">확인</button></form>${r}${CR&&!CR.busy?'<button class="back" onclick="CR=null;CK=\'\';render()">닫기</button>':''}</div>`}
+async function ckGo(){if(!CK.trim())return;document.activeElement?.blur();CR={busy:1};render();try{const r=await fetch('/api/check?q='+encodeURIComponent(CK.trim()));if(!r.ok)throw 0;CR=await r.json()}catch(e){CR={found:false,like:[],error:1}}render()}
 function card(s,i){const A=[s].concat(s.also||[]),n=A.length,src=[...new Set(A.flatMap(a=>a.sources||[]))],nr=A.reduce((k,a)=>k+a.reasons.length,0);
-return`<div class="card">${n>1?`<div class="conf">조건 ${n}개 겹침 · ${n>=3?'신뢰도 매우 높음':'신뢰도 높음'}</div>`:''}<div class="rec">추천 · ${A.map(a=>a.name).join(' + ')}</div><div class="row"><div><span class="nm">${s.stock}</span><span class="sym">${s.symbol}</span></div>
+return`<div class="card">${n>1?`<div class="conf">조건 ${n}개 겹침 · ${n>=3?'신뢰도 매우 높음':'신뢰도 높음'}</div>`:''}<div class="rec">${s.change>=.05?'<span class="up">점검 뒤 5% 넘게 올랐어요</span>':'노려볼 자리'} · ${A.map(a=>a.name).join(' + ')}</div><div class="row"><div><span class="nm">${s.stock}</span><span class="sym">${s.symbol}</span></div>
 <div><span class="px">${won(s.price)}원</span><span class="chg ${s.change>=0?'up':'dn'}">${pct(s.change)}</span></div></div>
 ${[...new Set(A.map(a=>a.channel))].map(c=>`<span class="tag">${c} 스타일</span>`).join(' ')}
 ${candles(s.chart)}${n>1?`<p class="story"><b>${n}가지 타법이 동시에 맞는 자리예요.</b> 근거가 겹칠수록 확률이 높아집니다.</p>`:''}
 ${A.map((a,k)=>`${n>1?`<div class="mh">${k+1}. ${a.name} <small>${a.channel}</small></div>`:''}<p class="story">${a.story||''}</p>`).join('')}
 <div class="lv"><div><small>진입</small>${won(s.entry)}</div><div><small>손절</small><span class="dn">${won(n>1?Math.max(...A.map(a=>a.stop).filter(x=>x<s.price)):s.stop)}</span></div><div><small>목표</small><span class="up">${won(s.target)}</span></div></div>
-<div class="scn">${A.map(a=>`<div><b class="dn">손절</b>${n>1?a.name+': ':''}${a.stop_rule||''}</div>`).join('')}${A.map(a=>`<div><b class="up">익절</b>${n>1?a.name+': ':''}${a.take_rule||''}</div>`).join('')}</div>
+${A.some(a=>a.trigger)?`<div class="trap" style="background:#e8f3ff;color:#1b3a6b"><b style="color:#1b64da">이게 나오면 확인</b>${A.filter(a=>a.trigger).map(a=>`<div>${a.trigger}</div>`).join('')}</div>`:''}<div class="scn">${A.map(a=>`<div><b class="dn">손절</b>${n>1?a.name+': ':''}${a.stop_rule||''}</div>`).join('')}${A.map(a=>`<div><b class="up">익절</b>${n>1?a.name+': ':''}${a.take_rule||''}</div>`).join('')}</div>
 <details><summary>근거 체크 ${nr}개 · 출처 영상 ${src.length}개</summary>${A.map(a=>`${n>1?`<div class="mh2">${a.name}</div>`:''}<ul>${a.reasons.map(r=>`<li>${r}</li>`).join('')}</ul>`).join('')}<div class="src">${src.map((v,k)=>`<a href="https://youtu.be/${v}" target="_blank" rel="noopener">영상 ${k+1}</a>`).join('')}</div></details></div>`}
 let CG='all',CG2='all',C='all';
 function conChips(){let h=['all',...new Set(CONCEPTS.map(x=>x.ch))].map(g=>`<button class="chip ${CG===g?'on':''}" onclick="CG='${g}';CG2='all';render()">${g==='all'?'전체':g} ${g==='all'?'':CONCEPTS.filter(x=>x.ch===g).reduce((k,x)=>k+x.items.length,0)}</button>`).join('');
  if(CG!=='all'){h+='<div class="row2">'+[['all',CG+' 전체'],...CONCEPTS.filter(x=>x.ch===CG).map(x=>[x.g,x.g])].map(([g,l])=>`<button class="chip sm ${CG2===g?'on':''}" onclick="CG2='${g}';render()">${l}</button>`).join('')+'</div>'}return h}
 function conView(){return CONCEPTS.filter(x=>(CG==='all'||x.ch===CG)&&(CG2==='all'||x.g===CG2)).map(x=>`<div class="sec">${x.g}<span>${x.ch}</span></div>`+x.items.map(([t,d,v])=>`<div class="card con"><div class="nm2">${t}</div><p>${d}</p>${v?`<a class="vl" href="https://youtu.be/${v}" target="_blank" rel="noopener">출처 영상 보기</a>`:''}</div>`).join('')).join('')}
-function rulesView(){const P=D.params;return Object.entries(D.tabs).map(([k,[nm,ch]])=>{const ks=Object.keys(P).filter(p=>p.startsWith({cjj_f:'f_',cjj_g:'g_',cjj_h:'h_',cjj_i:'i_',cjj_a:'a_',cjj_b:'b_',cjj_c:'c_',cjj_d:'d_',cjj_e:'e_',jmk_a:'j_',jmk_b:'jb_',jmk_c:'jc_',jmk_d:'jd_',jmk_e:'je_',jmk_f:'jf_',jmk_g:'jg_',jmk_h:'jh_',jmk_i:'ji_',jmk_j:'jj_',jmk_k:'jk_',jmk_l:'jl_',jmk_m:'jm_',jmk_n:'jn_',jmk_o:'jo_',jmk_p:'jp_',jmk_q:'jq_',jmk_r:'jr_'}[k]));
+function rulesView(){const P=D.params;return Object.entries(D.tabs).map(([k,[nm,ch]])=>{const ks=Object.keys(P).filter(p=>p.startsWith({cjj_f:'f_',cjj_g:'g_',cjj_h:'h_',cjj_i:'i_',cjj_a:'a_',cjj_b:'b_',cjj_c:'c_',cjj_d:'d_',cjj_e:'e_',jmk_a:'j_',jmk_b:'jb_',jmk_c:'jc_',jmk_d:'jd_',jmk_e:'je_',jmk_f:'jf_',jmk_g:'jg_',jmk_h:'jh_',jmk_i:'ji_',jmk_j:'jj_',jmk_k:'jk_',jmk_l:'jl_',jmk_m:'jm_',jmk_n:'jn_',jmk_o:'jo_',jmk_p:'jp_',jmk_q:'jq_',jmk_r:'jr_',pre_cjj_a:'xa_',pre_cjj_g:'xg_',pre_jmk_a:'xja_',pre_jmk_c:'xjc_',pre_jmk_f:'xjf_',pre_jmk_m:'xjm_',pre_jmk_r:'xjr_'}[k]||'-'));
  return`<div class="card"><div class="row"><span class="nm">${nm}</span><span class="tag">${ch}</span></div><table>${ks.map(p=>`<tr><td>${p}</td><td>${P[p]}</td></tr>`).join('')}</table></div>`}).join('')+'<div class="empty">[추정] 값은 영상 예시를 보고 정한 숫자라 바꿀 수 있어요.</div>'}
 // ---------- 학습 탭: 배우기 + 차트 퀴즈 ----------
 let E=null,EM='learn',EC='초절정매집차트',EL=null,ES=1,QZ=null;
-const ESC=x=>String(x).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 let PG={done:{},wrong:{}};try{PG=Object.assign(PG,JSON.parse(localStorage.getItem('sf_edu')||'{}'))}catch(e){}
 const savePG=()=>{try{localStorage.setItem('sf_edu',JSON.stringify(PG))}catch(e){}};
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -300,7 +307,7 @@ const QN=10;
 function startQuiz(kind){let pool=E;if(kind==='done')pool=E.filter(x=>PG.done[x.rule]);if(kind==='wrong')pool=E.filter(x=>PG.wrong[x.rule]);
  let qs=shuf(pool).slice(0,QN).map(x=>{const q=x.quiz[Math.floor(Math.random()*x.quiz.length)];return Math.random()<.7?mkName(x,q.chart,q.match):mkStop(x,q.chart)});
  // 실제 스캔에 걸린 종목이 있으면 최대 3문제를 실전 차트로 바꾼다
- if(kind==='all'&&D&&!D.mock)shuf(D.signals.filter(s=>s.chart&&les((s.rules||[s.rule])[0]))).slice(0,3).forEach((s,i)=>{const rs=s.rules||[s.rule];if(i<qs.length)qs[i]=mkName(les(rs[0]),s.chart,rs,s.stock)});
+ if(kind==='all'&&D&&!D.mock)shuf(D.signals.filter(s=>s.chart&&(s.rules||[s.rule]).some(les))).slice(0,3).forEach((s,i)=>{const rs=s.rules||[s.rule];if(i<qs.length)qs[i]=mkName(les(rs.find(les)),s.chart,rs,s.stock)});
  QZ={qs:shuf(qs),i:0,ok:0,pick:null,miss:[]};eduRender();top0()}
 function mkName(x,chart,match,stock){const o=shuf(E.filter(y=>!match.includes(y.rule))),near=o.filter(y=>y.channel===x.channel).slice(0,2),far=o.filter(y=>!near.includes(y)).slice(0,1);
  return{x,chart,stock,t:'이 차트는 어떤 타법 자리일까요?',opts:shuf([x,...near,...far]).map(y=>({s:y.name,ok:y===x}))}}
@@ -308,9 +315,10 @@ function mkStop(x,chart){const seen=new Set([x.stop]),w=[];for(const y of shuf(E
  return{x,chart,t:`‘${x.name}’ 자리예요. 언제 정리해야 할까요?`,opts:shuf([x,...w]).map(y=>({s:y.stop,ok:y===x}))}}
 function pick(k){if(QZ.pick!=null)return;QZ.pick=k;const q=QZ.qs[QZ.i];if(q.opts[k].ok){QZ.ok++;delete PG.wrong[q.x.rule]}else{PG.wrong[q.x.rule]=1;QZ.miss.push(q.x.rule)}savePG();eduRender()}
 function nextQ(){QZ.i++;QZ.pick=null;eduRender();top0()}
-function quizView(){const wr=E.filter(x=>PG.wrong[x.rule]),dn=E.filter(x=>PG.done[x.rule]);
- if(!QZ)return`<div class="card"><p class="q">차트를 보고 타법을 맞혀요</p><p class="core">한 번에 최대 ${QN}문제예요. 틀린 타법은 복습에 모아둘게요.</p>
-<button class="btn pri" onclick="startQuiz('all')">전체 타법으로 시작</button>${dn.length>=3?`<button class="btn" onclick="startQuiz('done')">배운 타법만 (${dn.length}개)</button>`:''}${wr.length?`<button class="btn" onclick="startQuiz('wrong')">틀린 타법 복습 (${wr.length}개)</button>`:''}</div>`;
+function quizView(){if(RQ)return realView();const wr=E.filter(x=>PG.wrong[x.rule]),dn=E.filter(x=>PG.done[x.rule]);
+ if(!QZ)return`<div class="card"><p class="q">실전 차트로 매매 연습</p><p class="core">실제 종목을 타법이 나왔던 날로 되감아요. 매수 타점, 손절 기준, 며칠 뒤 대응까지 한 종목에 3문제씩 풀어요.</p>
+<button class="btn pri" onclick="startReal()">실전 연습 시작 (5종목)</button>${RE?`<p class="note">${RE}</p>`:''}</div><div class="card"><p class="q">차트 모양 맞히기</p><p class="core">한 번에 최대 ${QN}문제예요. 틀린 타법은 복습에 모아둘게요.</p>
+<button class="btn" onclick="startQuiz('all')">전체 타법으로 시작</button>${dn.length>=3?`<button class="btn" onclick="startQuiz('done')">배운 타법만 (${dn.length}개)</button>`:''}${wr.length?`<button class="btn" onclick="startQuiz('wrong')">틀린 타법 복습 (${wr.length}개)</button>`:''}</div>`;
  const n=QZ.qs.length;
  if(QZ.i>=n)return`<div class="card"><p class="q">퀴즈 끝</p><div class="big">${QZ.ok} / ${n}</div>${QZ.miss.length?'<p class="core">틀린 타법을 눌러 다시 배워보세요.</p>':'<p class="core">전부 맞혔어요.</p>'}<button class="btn pri" onclick="QZ=null;eduRender();top0()">퀴즈 다시 고르기</button></div>`+
   QZ.miss.map(r=>{const x=les(r);return`<button class="les" onclick="openLesson('${r}')"><span><b>${x.name}</b><small>${x.core}</small></span><i class="bad">복습</i></button>`}).join('');
@@ -319,5 +327,31 @@ function quizView(){const wr=E.filter(x=>PG.wrong[x.rule]),dn=E.filter(x=>PG.don
 <div class="card"><p class="q">${q.t}</p>${p!=null&&!q.stock?stepChart(q.chart,q.x.steps,9):candles(q.chart)}<p class="note">${QZ.i+1} / ${n} · ${q.stock?(p!=null?'실제 종목: '+ESC(q.stock):'오늘 스캔에 걸린 실제 차트'):'연습용 차트'}</p>
 ${q.opts.map((o,k)=>`<button class="ans ${p==null?'':o.ok?'good':k===p?'miss':''}" ${p!=null?'disabled':''} onclick="pick(${k})">${o.s}</button>`).join('')}
 ${p!=null?`<div id="res"><p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요. 정답은 ‘'+q.opts.find(o=>o.ok).s+'’'}</p><ol class="steps">${q.x.steps.map(([, ,t],i)=>`<li>${q.stock?'':`<em>${i+1}</em>`}<span>${t}</span></li>`).join('')}</ol><div class="trap"><b>헷갈리지 마세요</b>${q.x.trap}</div><button class="btn pri" onclick="nextQ()">${QZ.i+1<n?'다음 문제':'결과 보기'}</button></div>`:''}</div>`}
+// ---------- 실전 연습: 매수 타점 → 손절 → 대응 ----------
+let RQ=null,RE='';
+const ACT={cut:'손절 기준을 깼으니 정리한다',hold:'기준 안에서 움직이니 들고 간다',take:'크게 올랐으니 일부라도 판다'};
+async function startReal(){RE='차트 불러오는 중…';eduRender();try{const r=await fetch('/api/cases');if(!r.ok)throw 0;const j=await r.json();
+  if(!j.cases.length){RE='아직 준비된 차트가 없어요. 첫 스캔이 끝난 뒤 다시 눌러주세요.';return eduRender()}
+  const G=j.guide,opt=(c,k)=>{const ok=c[k==='buy'?'buy':'cut'],i=k==='buy'?0:1,w=shuf([...new Set(Object.values(G).map(g=>g[i]))].filter(t=>t!==ok)).slice(0,2);return shuf([{s:ok,ok:1},...w.map(t=>({s:t}))])};
+  RQ={mock:j.mock,i:0,step:0,pick:null,ok:0,list:j.cases.map(c=>({...c,qs:[opt(c,'buy'),opt(c,'cut'),Object.keys(ACT).map(a=>({s:ACT[a],ok:a===c.act}))]}))};RE=''}
+ catch(e){RE='차트를 못 불러왔어요. 잠시 뒤 다시 눌러주세요.'}eduRender();top0()}
+// 문제 시점까지만 자른 차트
+function cutChart(c,show,lines){const n=c.chart.d.length-c.after+show,ma={};for(const k in c.chart.ma)ma[k]=c.chart.ma[k].slice(0,n);return candles({d:c.chart.d.slice(0,n),ma,lines})}
+function pickReal(k){if(RQ.pick!=null)return;RQ.pick=k;if(RQ.list[RQ.i].qs[RQ.step][k].ok)RQ.ok++;eduRender()}
+function nextReal(){RQ.pick=null;if(RQ.step<2)RQ.step++;else{RQ.step=0;RQ.i++}eduRender();top0()}
+function realView(){const n=RQ.list.length;
+ if(RQ.i>=n)return`<div class="card"><p class="q">실전 연습 끝</p><div class="big">${RQ.ok} / ${n*3}</div><p class="core">문제에 나온 결과는 요즘 거래가 많은 종목에서 뽑은 거라, 타법의 실제 승률은 아니에요.</p><button class="btn pri" onclick="RQ=null;startReal()">새 종목으로 한 번 더</button><button class="btn" onclick="RQ=null;eduRender();top0()">끝내기</button></div>`;
+ const c=RQ.list[RQ.i],st=RQ.step,p=RQ.pick,done=p!=null,q=c.qs[st],ok=done&&q[p].ok,buyL=[c.close,'#191f28'],stopL=[c.stop,'#3182f6'],takeL=[c.take,'#f04452'];
+ const show=st<2?0:done?c.after:c.day,lines=st===0?[]:st===1?(done?[buyL,stopL]:[buyL]):[buyL,stopL,takeL];
+ const T=[`‘${c.name}’ 자리예요. 언제 사는 게 맞을까요?`,`${won(c.close)}원에 샀어요. 언제 손절해야 할까요?`,`산 지 ${c.day}일째예요. 어떻게 할까요?`][st];
+ const last=c.chart.d[c.chart.d.length-c.after+c.day-1];
+ const why=[`${c.channel} 방식의 매수 타점은 ‘${c.buy}’예요. 이날 종가 ${won(c.close)}원이 그 자리였어요.`,
+  `이 타법은 ‘${c.cut}’예요. 이 차트에서는 ${won(c.stop)}원이고, 산 가격에서 ${pct(c.stop/c.close-1)}예요.`,
+  {cut:`${c.day}일째 종가 ${won(last[4])}원이 손절 기준 ${won(c.stop)}원 아래예요. 기다리지 않고 정리하는 자리예요.`,hold:`종가가 손절 기준 ${won(c.stop)}원 위에 있고, 익절선 ${won(c.take)}원에도 아직 안 닿았어요.`,take:`${c.day}일째 고가 ${won(last[2])}원이 익절선 ${won(c.take)}원에 닿았어요. 일부 챙기고 나머지는 기준대로 끌고 가요.`}[c.act]][st];
+ return`<button class="back" onclick="RQ=null;eduRender();top0()">‹ 그만하기</button><div class="bar" style="margin-top:0"><div style="width:${(RQ.i*3+st+done)/(n*3)*100}%"></div></div>
+<div class="card"><p class="note" style="margin:0 0 4px">${RQ.i+1}번째 종목 · ${['매수 타점','손절 기준','대응'][st]}</p><p class="q">${T}</p>${cutChart(c,show,lines)}
+${lines.length?`<p class="note">점선: 검정 매수${lines.length>1?', 파랑 손절':''}${lines.length>2?', 빨강 익절':''}</p>`:''}
+${q.map((o,k)=>`<button class="ans ${!done?'':o.ok?'good':k===p?'miss':''}" ${done?'disabled':''} onclick="pickReal(${k})">${o.s}</button>`).join('')}
+${done?`<p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요'}</p><p class="story" style="margin-top:8px">${why}</p>${st===2?`<div class="trap" style="background:#e8f3ff;color:#1b3a6b"><b style="color:#1b64da">${RQ.mock?'연습용 가짜 종목':'실제 결과'}</b>${ESC(c.stock)} · ${c.date} · ${c.after}일 뒤 ${pct(c.ret)}</div>`:''}<button class="btn pri" onclick="nextReal()">${st<2?'다음':RQ.i+1<n?'다음 종목':'결과 보기'}</button>`:''}</div>`}
 load();setInterval(load,60000);
 </script></body></html>
