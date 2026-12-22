@@ -13,7 +13,7 @@ import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
-import lessons, rules
+import cases, lessons, pre_rules, rules
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -26,7 +26,9 @@ SCAN_INTRADAY = os.getenv("SCAN_INTRADAY", "0") == "1"  # 기본: 장 마감 후
 MOCK = not (CID and SECRET)
 
 app = FastAPI()
-state = {"signals": [], "scanned_at": None, "universe": 0, "error": None, "mock": MOCK, "running": False}
+state = {"signals": [], "scanned_at": None, "universe": 0, "error": None, "mock": MOCK, "running": False, "provisional": False}
+toss_client: Toss | None = None
+pool = cases.Pool()
 names: dict[str, str] = {}
 seen: set[str] = set()
 
@@ -57,33 +59,51 @@ def market_open(now=None):
 
 
 # ---------- 스캔 ----------
-async def scan_real(toss: Toss):
+async def load_names(toss: Toss):
     if not names:
         for m in ("KOSPI", "KOSDAQ"):
             for s in await toss.all_stocks(m):
                 names[s["symbol"]] = s["name"]
-    uni: dict[str, dict] = {}
-    for typ, dur in (("MARKET_TRADING_AMOUNT", "realtime"), ("MARKET_TRADING_VOLUME", "realtime"),
-                     ("TOP_GAINERS", "1d")):
-        for r in await toss.rankings(typ, dur):
-            if r["symbol"] in names:  # 보통주만
-                uni[r["symbol"]] = r
-    out = []
+
+
+# 오늘 뜨거운 종목만 보면 거래가 줄며 조용히 눌리는 종목을 놓친다. 최근 1주~3개월에 돈이 몰렸던 종목까지 본다.
+UNIVERSE = [("MARKET_TRADING_AMOUNT", d) for d in ("realtime", "1w", "1mo", "3mo")] + \
+           [("MARKET_TRADING_VOLUME", d) for d in ("realtime", "1w", "1mo")] + \
+           [("TOP_GAINERS", d) for d in ("1d", "1w", "1mo", "3mo")] + [("TOP_LOSERS", "1mo")]
+
+
+async def scan_real(toss: Toss):
+    await load_names(toss)
+    uni: set[str] = set()
+    for typ, dur in UNIVERSE:
+        try:
+            uni.update(r["symbol"] for r in await toss.rankings(typ, dur) if r["symbol"] in names)  # 보통주만
+        except httpx.HTTPError:
+            if dur in ("realtime", "1d"):   # 기본 범위가 안 되면 오류로 알리고, 넓힌 범위는 건너뛴다
+                raise
+    out, n, fresh = [], 0, cases.Pool()
+    sem = asyncio.Semaphore(8)   # 일봉을 한꺼번에 들고 있지 않게 (작은 서버 메모리)
 
     async def one(sym):
-        try:
-            c = await toss.daily_candles(sym)
-        except httpx.HTTPError:
-            return None
-        return sym, c
+        nonlocal n
+        async with sem:
+            try:
+                c = await toss.daily_candles(sym)
+            except httpx.HTTPError:
+                return
+            if len(c) < 2:
+                return
+            n += 1
+            out.extend(pack(sym, c, sig) for sig in pre_rules.run_all(c))
+            for back in random.sample(range(cases.AFTER, 90), 2):   # 퀴즈용으로 과거 이틀만 되감아 본다
+                await asyncio.sleep(0)
+                fresh.add(cases.make(c, back, names[sym], case_chart))
 
-    results = await asyncio.gather(*(one(s) for s in uni))
-    candles = {s: c for x in results if x for s, c in [x]}
-    for sym, c in candles.items():
-        for sig in rules.run_daily(c):
-            out.append(pack(sym, c, sig))
-
-    return out, len(candles)
+    await asyncio.gather(*(one(s) for s in sorted(uni)))
+    if len(fresh):
+        global pool
+        pool = fresh
+    return out, n
 
 
 def merge(sigs):
@@ -93,12 +113,16 @@ def merge(sigs):
         by.setdefault(s["symbol"], []).append(s)
     out = []
     for lst in by.values():
-        lst.sort(key=lambda s: (s["rule"] in ("jmk_e", "cjj_f"), s["rule"]))   # 관심 등록형은 뒤로
+        ids = {s["rule"] for s in lst}   # 같은 타법의 직전 모양과 완성 모양이 같이 걸리면 하나로 센다
+        lst = [s for s in lst if pre_rules.PARENT.get(s["rule"]) not in ids]
+        # 지지 자리를 앞에, 슈팅은 그다음, 관심 등록형은 뒤로
+        lst.sort(key=lambda s: (s["rule"] in ("jmk_e", "cjj_f"), s["rule"] in pre_rules.SHOOTING, s["rule"]))
         main = dict(lst[0])
         main["also"] = [{k: s[k] for k in ("rule", "name", "channel", "story", "reasons", "stop_rule", "take_rule", "sources",
-                                            "entry", "stop", "target")} for s in lst[1:]]
+                                            "entry", "stop", "target", "trigger")} for s in lst[1:]]
         main["n_match"] = len(lst)
         main["rules"] = [s["rule"] for s in lst]
+        main["stage"] = pre_rules.stage(main["rules"], main["change"])
         main["channels"] = sorted({s["channel"] for s in lst})
         if any(s["chart"]["ma"].get(240) for s in lst):
             main["chart"] = next(s["chart"] for s in lst if s["chart"]["ma"].get(240))
@@ -111,11 +135,15 @@ def pack(sym, c, sig):
     t, p = c[-1], c[-2] if len(c) > 1 else c[-1]
     d = sig.to_dict()
     d.update(symbol=sym, stock=names.get(sym, sym), price=t["c"], change=t["c"] / p["c"] - 1,
-             date=t["t"], chart=chart_data(c, long=sig.rule in ("cjj_a", "cjj_f")))
+             date=t["t"], chart=chart_data(c, long=sig.rule in ("cjj_a", "cjj_f", "pre_cjj_a")))
     return d
 
 
 CHART_DAYS = 60
+
+
+def case_chart(c, days):
+    return lessons._chart(c, days)
 
 
 def chart_data(c, long=False):
@@ -326,6 +354,13 @@ async def scan_mock():
         c = fake_candles({"jmk_a": 8, "jmk_b": 8, "jmk_c": 1, "jmk_e": 1}.get(pats[i % len(pats)], i + 1), pats[i % len(pats)])
         for sig in rules.run_daily(c):
             out.append(pack(sym, c, sig))
+    # 돌파 전 자리: 돌파 연습 차트에서 마지막 며칠을 잘라 그 직전 모습을 보여준다
+    for j, (pat, seed, cut) in enumerate((("cjj_g", 1, 1), ("jmk_a", 3, 1), ("jmk_c", 5, 3), ("jmk_d", 1, 1), ("jmk_f", 1, 1), ("jmk_r", 3, 3))):
+        sym, c = f"8{j:05d}", [{**x, "v": x["v"] * 10} for x in lessons._candles(pat, seed)[:-cut]]
+        names[sym] = f"연습종목{j + 1}"
+        out.extend(pack(sym, c, sig) for sig in pre_rules.run_all(c))
+    for i in range(200):   # 연습용 퀴즈 문제
+        pool.add(cases.make(fake_candles(i, "none"), random.randrange(cases.AFTER, 60), f"연습종목{i}", case_chart))
     return out, len(MOCK_NAMES)
 
 
@@ -343,12 +378,14 @@ async def scan_once(toss):
     state["running"] = True
     try:
         sigs, n = await (scan_mock() if MOCK else scan_real(toss))
-        sigs = merge(sigs)
+        sigs = [s for s in merge(sigs) if s["stage"] == "early"]   # 슈팅이 이미 나온 종목은 추천에서 뺀다
         today = dt.date.today().isoformat()
         key = lambda s: f"{today}:{s['symbol']}:{'+'.join(s['rules'])}"
         new = [s for s in sigs if key(s) not in seen]
         for s in sigs:
             seen.add(key(s))
+        now = dt.datetime.now(KST)
+        state.update(provisional=now.weekday() < 5 and dt.time(9, 0) <= now.time() < dt.time(15, 30))   # 오늘 봉이 아직 미완성
         state.update(signals=sigs, universe=n, scanned_at=dt.datetime.now(KST).isoformat(timespec="seconds"),
                      error=None)
         await notify(new)
@@ -375,17 +412,22 @@ async def refresh_prices(toss):
 
 
 async def loop():
-    toss = None if MOCK else Toss(CID, SECRET)
+    global toss_client
+    toss = toss_client = None if MOCK else Toss(CID, SECRET)
     await scan_once(toss)
-    closed_done = nxt_done = None
+    pre_done = closed_done = nxt_done = None
     while True:
         await asyncio.sleep(60)
         now = dt.datetime.now(KST)
         # 평일 08:00~20:00(정규장+NXT) 10분마다 카드 가격 갱신
         if now.weekday() < 5 and dt.time(8, 0) <= now.time() <= dt.time(20, 0) and now.minute % 10 == 0:
             await refresh_prices(toss)
+        # 종가 베팅용: 마감 전(14:50)에 그때까지의 봉으로 미리 점검
+        if now.weekday() < 5 and dt.time(14, 50) <= now.time() < dt.time(15, 20) and pre_done != now.date():
+            pre_done = now.date()
+            await scan_once(toss)
         # 장 마감 직후(15:35) 확정 일봉으로 점검
-        if now.weekday() < 5 and now.time() >= dt.time(15, 35) and closed_done != now.date():
+        elif now.weekday() < 5 and now.time() >= dt.time(15, 35) and closed_done != now.date():
             closed_done = now.date()
             await scan_once(toss)
         # NXT 애프터마켓 종료(20:00) 후 한 번 더 점검
@@ -405,6 +447,42 @@ async def _start():
 async def api_signals():
     return JSONResponse({**state, "params": rules.PARAMS, "tabs": rules.TAB_INFO,
                          "market_open": market_open()})
+
+
+CHECK_DAYS = 15
+
+
+@app.get("/api/check")
+async def api_check(q: str):
+    """종목 하나를 최근 15일로 되감아, 그날 저녁에 봤다면 어떤 조건에 걸렸을지 보여준다."""
+    key = q.replace(" ", "").upper()
+    try:
+        if toss_client:
+            await load_names(toss_client)
+        sym = next((k for k, v in names.items() if key and key in (k, v.replace(" ", "").upper())), None)
+        if not sym:
+            like = [v for v in names.values() if key and key in v.replace(" ", "").upper()][:8]
+            return JSONResponse({"found": False, "like": like})
+        if toss_client:
+            c = await toss_client.daily_candles(sym, 560 + CHECK_DAYS)
+        else:
+            c = lessons._candles("jmk_r", 3)
+    except httpx.HTTPError as e:
+        return JSONResponse({"found": False, "like": [], "error": type(e).__name__})
+    days = []
+    for back in range(min(CHECK_DAYS, len(c) - 2)):
+        d = c[:len(c) - back]
+        ids = [s.rule for s in pre_rules.run_all(d)]
+        ch = d[-1]["c"] / d[-2]["c"] - 1
+        days.append({"date": d[-1]["t"], "close": d[-1]["c"], "change": ch, "rules": ids,
+                     "stage": pre_rules.stage(ids, ch) if ids else None})
+        await asyncio.sleep(0)
+    return JSONResponse({"found": True, "symbol": sym, "name": names[sym], "days": days, "chart": chart_data(c)})
+
+
+@app.get("/api/cases")
+async def api_cases():
+    return JSONResponse({"mock": MOCK, "cases": pool.pick(5), "guide": cases.GUIDE})
 
 
 @app.get("/api/lessons")
