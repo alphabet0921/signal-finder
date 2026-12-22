@@ -7,7 +7,7 @@
 실행:  uvicorn server:app --host 0.0.0.0 --port 8000
 """
 from __future__ import annotations
-import asyncio, base64, datetime as dt, os, random, secrets, time
+import asyncio, base64, datetime as dt, json, os, random, secrets, time
 from zoneinfo import ZoneInfo
 import httpx
 from fastapi import FastAPI, Request, Response
@@ -383,6 +383,26 @@ async def notify(new):
                      data={"chat_id": TG_CHAT, "text": "\n\n".join(lines)})
 
 
+SAVED = os.path.join(HERE, "signals.json")
+KEEP_KEYS = ("signals", "scanned_at", "universe", "provisional")
+
+
+def save_signals():
+    with open(SAVED + ".tmp", "w", encoding="utf-8") as f:
+        json.dump({k: state[k] for k in KEEP_KEYS}, f, ensure_ascii=False)
+    os.replace(SAVED + ".tmp", SAVED)
+
+
+def load_signals():
+    """다시 켰을 때 새 점검이 끝나기 전까지 지난 목록을 보여준다."""
+    try:
+        with open(SAVED, encoding="utf-8") as f:
+            old = json.load(f)
+        state.update({k: old[k] for k in KEEP_KEYS})
+    except (OSError, ValueError, KeyError):
+        pass
+
+
 async def scan_once(toss):
     state["running"] = True
     try:
@@ -397,6 +417,8 @@ async def scan_once(toss):
         state.update(provisional=now.weekday() < 5 and dt.time(9, 0) <= now.time() < dt.time(15, 30))   # 오늘 봉이 아직 미완성
         state.update(signals=sigs, universe=n, scanned_at=dt.datetime.now(KST).isoformat(timespec="seconds"),
                      error=None)
+        if not MOCK:
+            save_signals()
         await notify(new)
     except Exception as e:  # 스캔 실패해도 서버는 계속
         state["error"] = f"{type(e).__name__}: {e}"
@@ -505,6 +527,7 @@ tasks = []   # 참조를 잡아두지 않으면 돌던 작업이 사라질 수 �
 async def _start():
     if not MOCK:
         morning.load()
+        load_signals()
     tasks.append(asyncio.create_task(loop()))
     if MOCK:
         mock_morning()

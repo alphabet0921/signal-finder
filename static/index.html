@@ -369,6 +369,7 @@ ${lines.length?`<p class="note">점선: 검정 매수${lines.length>1?', 파랑 
 ${q.map((o,k)=>`<button class="ans ${!done?'':o.ok?'good':k===p?'miss':''}" ${done?'disabled':''} onclick="pickReal(${k})">${o.s}</button>`).join('')}
 ${done?`<p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요'}</p><p class="story" style="margin-top:8px">${why}</p>${st===2?`<div class="trap" style="background:#e8f3ff;color:#1b3a6b"><b style="color:#1b64da">${RQ.mock?'연습용 가짜 종목':'실제 결과'}</b>${ESC(c.stock)} · ${c.date} · ${c.after}일 뒤 ${pct(c.ret)}</div>`:''}<button class="btn pri" onclick="nextReal()">${st<2?'다음':RQ.i+1<n?'다음 종목':'결과 보기'}</button>`:''}</div>`}
 // ---------- 넘겨보기: 한 화면에 한 종목, 옆으로 넘긴다 ----------
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
 const HM=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Seoul'}).slice(0,5);
 let MD=null,ME=0,V=HM()<'10:00'||HM()>='15:35'?'morn':'wave',WV=null,WF='now',WE=0,DF='all',AT={},OPEN={},SIG='';
 const FIVE=['cjj_b','cjj_e','jmk_b','jmk_h','jmk_l'];   // 5일선을 보는 타법
@@ -387,11 +388,11 @@ const cid=s=>s.id||s.symbol;
 function deckRender(){if(V==='morn')return mornRender();const m=document.getElementById('main'),c=document.getElementById('chips'),L=deckList(),w=V==='wave';
  document.getElementById('ttl').textContent='노려볼 자리';const tl=w&&wfq(WF)&&L&&L.length?` · 목표 ${L.filter(s=>s.end==='target').length} 손절 ${L.filter(s=>s.end==='stop').length} 진행 ${L.filter(s=>s.end==='open').length}`:'';
  const src=w?WV:D;
- document.getElementById('meta').textContent=(w&&WE)?'서버 연결 실패':!src?'불러오는 중…':(src.mock?'연습 데이터 · ':'')+(src.scanned_at?`${src.scanned_at.slice(11,16)} 확인 · ${src.universe}종목${tl}`:'첫 확인 중이에요. 몇 분 걸려요')+(!w&&src.provisional?' · 장중 잠정':'');
+ document.getElementById('meta').textContent=(w&&WE)?'서버 연결 실패':!src?'불러오는 중…':(src.mock?'연습 데이터 · ':'')+(src.scanned_at?`${src.scanned_at.slice(0,10)<today()?md(src.scanned_at)+' ':''}${src.scanned_at.slice(11,16)} 확인${!w&&src.running?' · 새로 점검 중':''} · ${src.universe}종목${tl}`:'첫 확인 중이에요. 몇 분 걸려요')+(!w&&src.provisional?' · 장중 잠정':'');
  const n=k=>D?D.signals.filter(s=>k==='five'?(s.rules||[s.rule]).some(r=>FIVE.includes(r)):(s.channels||[s.channel]).includes(k)).length:0;
  const ch=w?[['now','전체'],['ride','5선 타는 중'],['past-ride',`5선 기록${WV?' '+WV.n_past.ride:''}`],['past-break',`돌파 기록${WV?' '+WV.n_past.break:''}`]]:[['all','전체'],['five','5일선 '+n('five')],['초절정매집차트','초절정 '+n('초절정매집차트')],['주마카세','주마카세 '+n('주마카세')]];
  c.innerHTML=segs()+`<div class="row2">${ch.map(([k,t])=>`<button class="chip sm ${(w?WF:DF)===k?'on':''}" onclick="setF('${k}')">${t}</button>`).join('')}</div>`;
- if(!L||!L.length){SIG='';const er=src&&src.error;m.innerHTML=(er?`<div class="banner err" style="margin:0 16px">${ESC(er)}</div>`:'')+`<div class="empty">${!L?'불러오는 중…':w?(wfq(WF)?'오늘은 아직 나온 자리가 없어요.':'지금은 맞는 종목이 없어요.<br>1분마다 다시 찾고 있어요.'):'지금은 여기에 맞는 종목이 없어요.'}</div>`;return}
+ if(!L||!L.length){SIG='';const er=src&&src.error;m.innerHTML=(er?`<div class="banner err" style="margin:0 16px">${ESC(er)}</div>`:'')+`<div class="empty">${!L?'불러오는 중…':w?(wfq(WF)?'오늘은 아직 나온 자리가 없어요.':'지금은 맞는 종목이 없어요.<br>1분마다 다시 찾고 있어요.'):src.running||!src.scanned_at?'종목을 점검하는 중이에요.<br>10분쯤 뒤에 나와요.':'지금은 여기에 맞는 종목이 없어요.'}</div>`;return}
  // 순서와 내용이 같으면 그대로 두고, 바뀌었으면 보던 종목 자리를 지킨 채 다시 그린다
  drawDeck(L,m)}
 function drawDeck(L,m){
