@@ -90,6 +90,9 @@ def test_stats_count_next_day():
 
 
 class FakeToss:
+    async def shares(self, symbols):
+        return {}
+
     async def all_stocks(self, m):
         return [{"symbol": "033240", "name": "자화전자"}] if m == "KOSPI" else []
 

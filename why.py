@@ -28,7 +28,11 @@ def env():
 async def get_names():
     toss = Toss(os.environ["TOSS_CLIENT_ID"], os.environ["TOSS_CLIENT_SECRET"])
     try:
-        return {s["symbol"]: s["name"] for m in ("KOSPI", "KOSDAQ") for s in await toss.all_stocks(m)}
+        out = {}
+        for m in ("KOSPI", "KOSDAQ"):
+            for s in await toss.all_stocks(m):
+                out[s["symbol"]], market.markets[s["symbol"]] = s["name"], m
+        return out
     finally:
         await toss.http.aclose()
 
@@ -58,7 +62,7 @@ def explain(sym, name, c):
         sigs = pre_rules.run_all(d)
         night, swing = trade.Build().feed(sym, name, d, sigs)
         i = len(d) - 1
-        am = ("상장 60일 미만" if len(d) < 60 else "거래 부족" if not morning.lively(d, i) else "급등 뒤 조용함 아님" if not morning.quiet(d, i) else
+        am = ("대형주" if sym in market.large else "상장 60일 미만" if len(d) < 60 else "거래 부족" if not morning.lively(d, i) else "급등 뒤 조용함 아님" if not morning.quiet(d, i) else
               "선·손절 자리 없음" if not morning.levels(d) else "" if morning.pick(d) else "타법 안 맞음")
         out.append(f" {t['t'][5:]} {(t['c'] / p['c'] - 1) * 100:+.1f}% {t['c'] * t['v'] / 1e8:,.0f}억 x{feats(d)['x'] or 0:.1f} [{','.join(s.rule for s in sigs) or '-'}]"
                    f" 종베:{night or 'O'} / 스윙:{swing or 'O'} / 단타:{am or 'O'}")
@@ -90,15 +94,18 @@ def main(asked, names):
             print(f"? {q}: 이름을 못 찾음. 비슷한 이름: {', '.join(like) or '없음'}")
     it = daily.stored()
     print("일봉 받은 시각", next(it), "· 숫자는 종가 기준")
-    board = {k: [] for k in RANK}
+    board, closes = {k: [] for k in RANK}, {}
     for sym, b in it:               # 작은 서버라 전 종목을 한꺼번에 올리지 않는다
         if sym in want:
             got[sym] = b.rows()
         c = b.rows(25)
+        if c:
+            closes[sym] = c[-1]["c"]
         if len(c) > 2 and sym in names:
             for k, v in feats(c).items():
                 if v is not None:
                     board[k].append(v)
+    market.size_up(closes)
     for sym, name in want.items():
         c = got.get(sym)
         if not c or len(c) < 3:

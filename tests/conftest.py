@@ -14,6 +14,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(daily, "_lock", asyncio.Lock())
     monkeypatch.setattr(market, "data", {"days": {}, "flow": {"date": "", "KOSPI": [], "KOSDAQ": []}, "idx": {"KOSPI": {}, "KOSDAQ": {}}, "nets": {"KOSPI": [], "KOSDAQ": []}})
     monkeypatch.setattr(market, "markets", {})
+    monkeypatch.setattr(market, "large", set())
     monkeypatch.setattr(themes, "data", {"at": 0, "themes": {}, "shares": {}, "sectors": [], "members": {}})
     monkeypatch.setattr(flows, "data", {"evening": "", "morning": "", "stocks": {}})
     monkeypatch.setattr(trade, "data", {"at": None, "day": "", "night": [], "swing": [], "past": [], "ver": trade.VER})

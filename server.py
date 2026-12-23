@@ -136,6 +136,12 @@ async def scan_real(toss: Toss, quick=False):
         await daily.sync(toss, sorted(uni), full=False)
     elif daily.stale(now):
         await daily.sync(toss, sorted(names))
+    if not themes.data["shares"]:
+        themes.load()
+    if not themes.data["shares"]:
+        themes.data["shares"] = await toss.shares(sorted(names))
+    market.size_up({s: b.c[-1] for s, b in daily.data.items() if len(b)})
+    morning.drop(market.large)          # 대형주를 빼기 전에 만들어 둔 목록도 맞춘다
     uni = {s for s in uni | set(daily.liquid(LIQUID)) if s in daily.data and s in names}
     out, n, fresh, eve, found = [], 0, cases.Pool(), morning.Build(now), {}
     pick = trade.Build() if not quick and trade.due(now) else None
@@ -151,7 +157,8 @@ async def scan_real(toss: Toss, quick=False):
         if sigs and is_early(sigs, c):       # 이미 출발한 종목은 카드(차트)를 만들지 않는다
             out.extend(pack(sym, c, sig) for sig in sigs)
         await asyncio.sleep(0)
-        eve.feed(sym, names[sym], c)
+        if sym not in market.large:
+            eve.feed(sym, names[sym], c)
         if pick:
             done = morning.closed(c, now)
             pick.feed(sym, names[sym], done, sigs if len(done) == len(c) else pre_rules.run_all(done))

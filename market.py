@@ -30,6 +30,7 @@ data = {"days": {}, "flow": {"date": "", "KOSPI": [], "KOSDAQ": []}, "idx": {"KO
         "nets": {"KOSPI": [], "KOSDAQ": []}}       # nets: 최근 20일의 하루치 순매수, 오래된 날부터
 markets: dict[str, str] = {}        # 종목 -> KOSPI / KOSDAQ
 names: dict[str, str] = {}
+large: set[str] = set()            # 대형주: 코스피 시가총액 1~100위 (거래소의 대형주 기준). 매매 목록에서 뺀다
 state = {"at": None, "error": None, "key": None}
 
 
@@ -153,6 +154,14 @@ def rebuild(now):
                 data["days"][day] = make(day, now)
     state["at"] = now.isoformat(timespec="seconds")
     return True
+
+
+def size_up(closes):
+    """종가로 시가총액을 매겨 대형주를 다시 정한다. closes: {종목: 종가}"""
+    n = themes.data["shares"]
+    caps = {s: n[s] * p for s, p in closes.items() if s in n and markets.get(s) == "KOSPI"}
+    large.clear()
+    large.update(BIG, sorted(caps, key=caps.get, reverse=True)[:100])
 
 
 def add_flow(market, rec):

@@ -2,6 +2,7 @@
 
 - 모든 종목은 초절정·주마카세 타법에 하나 이상 걸려 있어야 한다. 테마·수급은 보조 이유로만 쓰고 타법 개수에 넣지 않는다.
 - 두 사람은 최근에 거래가 터지며 크게 오른 종목(끼 있는 종목)의 눌림을 본다. 그래서 종가베팅은 그런 날이 있어야 하고, 스윙은 있으면 앞에 둔다.
+- 두 사람은 주로 중소형주를 사고판다. 그래서 대형주(코스피 시가총액 100위 안)는 빼고 고른다.
 - 외국인·기관 수급은 두 사람의 기준이 아니고 큰 회사가 유리해져서, 보여주기만 하고 점수에는 넣지 않는다.
 - 종가베팅은 오늘 사서 내일 아침에 판다. 억지로 5개를 채우지 않는다.
 - 단기스윙은 2~5일 들고 1차 목표에서 나눠 판다.
@@ -28,7 +29,7 @@ PARAMS = {
 NIGHT = {"cjj_b", "cjj_c", "cjj_e", "jmk_b", "jmk_c", "jmk_g", "jmk_h", "jmk_i", "jmk_j", "jmk_k", "jmk_l", "jmk_o", "jmk_q"}
 SWING = {"cjj_c", "cjj_g", "pre_cjj_g", "jmk_c", "pre_jmk_c", "jmk_d", "jmk_f", "pre_jmk_f", "jmk_k", "jmk_l", "jmk_m", "pre_jmk_m",
          "jmk_n", "jmk_q", "jmk_r", "pre_jmk_r", "pre_jmk_a"}
-VER = 2         # 고르는 기준이 바뀌면 올린다. 그러면 저녁을 기다리지 않고 다시 고른다
+VER = 3         # 고르는 기준이 바뀌면 올린다. 그러면 저녁을 기다리지 않고 다시 고른다
 data = {"at": None, "day": "", "night": [], "swing": [], "past": [], "ver": VER}
 
 
@@ -127,7 +128,7 @@ class Build:
         self.day = max(self.day, c[-1]["t"])
         t, P = c[-1], PARAMS
         change = t["c"] / c[-2]["c"] - 1
-        out = ("걸린 타법 없음" if not sigs else "오늘 거래대금 부족" if t["c"] * t["v"] < P["amount"] else
+        out = ("대형주" if sym in market.large else "걸린 타법 없음" if not sigs else "오늘 거래대금 부족" if t["c"] * t["v"] < P["amount"] else
                "최근 거래대금 부족" if max(x["c"] * x["v"] for x in c[-20:]) < P["peak"] else
                "투자유의" if flows.data["stocks"].get(sym, {}).get("risk") else
                "이미 크게 오름" if pre_rules.stage([s.rule for s in sigs], change) != "early" else "")

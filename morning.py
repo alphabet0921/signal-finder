@@ -176,6 +176,11 @@ def card(sym, name, c, p):
                       "ma": {k: v for k, v in ma.items() if any(v)}, "lines": [[key, "#191f28"], [stop, "#3182f6"]]}}
 
 
+def drop(syms):
+    """이미 만든 목록에서 뺀다."""
+    data["picks"] = [p for p in data["picks"] if p["symbol"] not in syms]
+
+
 def result(p, x):
     """목록에 있던 종목의 다음 날 봉으로 복기 한 줄."""
     o = x["o"]

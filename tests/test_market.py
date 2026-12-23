@@ -2,7 +2,7 @@
 import asyncio, datetime as dt, os, sys
 import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import daily, flows, market, pre_rules, screener, server, themes, trade
+import daily, flows, market, morning, pre_rules, screener, server, themes, trade
 from daily import KST
 
 DAYS = [d.isoformat() for d in (dt.date(2026, 9, 1) + dt.timedelta(days=i) for i in range(113)) if d.weekday() < 5]   # 마지막 날 12/22
@@ -182,6 +182,24 @@ def test_trade_wants_stock_that_burst():
         assert not any(e[2] for e in trade.helpers(name, k, "") if "샀" in e[0] or "순매수" in e[0])
     trade.data.update(at="2099-01-01T19:00:00+09:00", ver=1)
     assert trade.due(dt.datetime(2026, 12, 23, 12, tzinfo=KST))          # 기준이 바뀌면 다시 고른다
+
+
+def test_large_caps_are_left_out():
+    """코스피 시총 100위 안만 대형주다. 코스닥은 커도 남긴다."""
+    syms = [f"{i:06d}" for i in range(150)]
+    market.markets.update({s: "KOSPI" for s in syms}, 코스닥="KOSDAQ")
+    themes.data["shares"].update({s: 1000 - i for i, s in enumerate(syms)}, 코스닥=10 ** 9)
+    market.size_up({s: 100 for s in [*syms, "코스닥"]})
+    assert set(syms[:100]) <= market.large and not {syms[100], "코스닥"} & market.large
+    c = [{**x, "v": x["v"] * 100} for x in server.fake_candles(3, "jmk_h")]
+    b, sigs = trade.Build(), pre_rules.run_all(c)
+    assert b.feed(syms[0], "큰회사", c, sigs) == ("대형주", "대형주") and not b.night + b.swing
+    assert b.feed(syms[120], "작은회사", c, sigs)[0] != "대형주"
+    market_picks = [{"symbol": syms[0]}, {"symbol": syms[120]}]
+    morning.data["picks"], old = market_picks, morning.data["picks"]
+    morning.drop(market.large)
+    left, morning.data["picks"] = morning.data["picks"], old
+    assert [p["symbol"] for p in left] == [syms[120]]
 
 
 def test_why_explains_each_stock(capsys):
