@@ -193,10 +193,26 @@ def test_large_caps_go_last():
     assert set(syms[:100]) <= market.large and not {syms[100], "코스닥"} & market.large
     b, day = trade.Build(), "2026-12-23"
     x = {"asof": day, "amount": 1}
-    b.day, b.night = day, [{**x, "symbol": "큰", "large": True, "score": 9, "risk": .01}, {**x, "symbol": "먼", "large": False, "score": 4, "risk": .06},
-                           {**x, "symbol": "가까운", "large": False, "score": 4, "risk": .02, "amount": 0}]
+    b.day, b.night = day, [{**x, "symbol": "큰", "large": True, "score": 9, "risk": .01, "drive": 3}, {**x, "symbol": "얌전", "large": False, "score": 4, "risk": .02, "drive": 1},
+                           {**x, "symbol": "힘센", "large": False, "score": 4, "risk": .06, "drive": 2, "amount": 0}]
     b.finish(dt.datetime(2026, 12, 23, 19, tzinfo=KST))
-    assert [p["symbol"] for p in trade.data["night"]] == ["가까운", "먼", "큰"]
+    assert [p["symbol"] for p in trade.data["night"]] == ["힘센", "얌전", "큰"]
+
+
+def test_drive_prefers_living_trend():
+    """오르다 쉬는 종목은 점수가 높고, 옆으로 기거나 무너진 종목은 0점이다."""
+    def walk(steps):
+        p, out = 1000.0, []
+        for i, r in enumerate(steps):
+            q = p * (1 + r)
+            out.append({"t": (dt.date(2026, 9, 1) + dt.timedelta(days=i)).isoformat(), "o": p, "c": q, "h": max(p, q) * 1.005, "l": min(p, q) * .995, "v": 1e6})
+            p = q
+        return out
+    rest = walk([.002] * 80 + [.01] * 10 + [.15, -.01, -.01])
+    assert morning.drive(rest)[0] == 3 and len(morning.drive(rest)[1]) == 3
+    assert morning.drive(walk([.15] + [-.004] * 90))[0] == 0
+    broke = walk([.002] * 80 + [.15, -.1, -.1, -.05])
+    assert morning.drive(broke)[0] < 1
 
 
 def test_morning_order_uses_method_place_theme():
@@ -222,6 +238,9 @@ def test_why_explains_each_stock(capsys):
     out = capsys.readouterr().out
     assert "# 비에이치아이" in out and "종베:" in out and "상장한 지 60일이 안 됨" in out and "# 이틀: 저장된 일봉이 없음" in out
     assert "? 하나에어로" in out and "한화에어로스페이스" in out
+    why.main(["비에이치아이", "새내기", "이틀"], {"000001": "비에이치아이", "000002": "새내기바이오", "000003": "이틀"}, at=c[-2]["t"])
+    out = capsys.readouterr().out
+    assert "종" in out and "힘" in out and max(sum(2 if ord(x) > 0x1100 else 1 for x in l) for l in out.splitlines()) < 110
     market.markets["000001"] = "KOSDAQ"
     market.save_names({"000001": "비에이치아이"})
     market.markets.clear()

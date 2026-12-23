@@ -1,6 +1,7 @@
 """종목 이름을 주면, 우리 규칙이 그 종목을 왜 골랐는지 또는 왜 뺐는지 보여준다.
 
-서버에서:  python why.py 비에이치아이 쿠콘 ...
+서버에서:  python why.py 비에이치아이 쿠콘 ...            최근 5일을 하루씩 자세히
+         python why.py --at=2026-12-22 비에이치아이 ...  그날 종가 기준으로 짧게
 서버가 저장해 둔 파일만 읽고 토스에는 접속하지 않는다. 유튜버가 본 종목과 우리 목록의 차이를 맞춰 볼 때 쓴다.
 """
 from __future__ import annotations
@@ -56,6 +57,22 @@ def explain(sym, name, c):
     return out
 
 
+def brief(sym, name, c):
+    """휴대폰 캡처 한 장에 12종목이 담기게 종목당 세 줄로 줄인 것."""
+    f, p = feats(c), lambda x: "-" if x is None else f"{x * 100:+.0f}"
+    s, t, i = trade.spark(c, 60), c[-1], len(c) - 1
+    ago = next((k for k in range(len(c)) if s and c[-1 - k]["t"] == s[0]["t"]), 0)
+    m = {n: rules.ma(c, n) for n in (5, 20, 60)}
+    gap = " ".join(f"{n}선{p(t['c'] / v - 1)}" for n, v in m.items() if v)
+    sigs = pre_rules.run_all(c)
+    night, swing = trade.Build().feed(sym, name, c, sigs)
+    dry = t["v"] / max(x["v"] for x in c[-10:])
+    day3 = "O" if len(c) >= 60 and morning.pick(c) else "X"
+    return [f"{name[:9]} {p(t['c'] / c[-2]['c'] - 1)}% 5일{p(f['r5'])} 20일{p(f['r20'])} 힘{morning.drive(c)[0]:g} 거래{dry * 100:.0f}%",
+            f" 고점{p(t['c'] / max(x['h'] for x in c[-60:]) - 1)} {gap} 터짐{f'{ago}일전{p(s[1])}' if s else '없음'}",
+            f" {','.join(x.rule for x in sigs) or '타법없음'} 종{night or 'O'}/스{swing or 'O'}/단{day3}"]
+
+
 def shape(sym, c):
     """그 종목의 생김새 한 줄: 이평선과의 거리, 가장 크게 터진 날, 60일 고점에서 얼마나 내려왔는지."""
     t = c[-1]
@@ -69,7 +86,8 @@ def shape(sym, c):
             f" | 외인{flows.streak(fl.get('f'))} 기관{flows.streak(fl.get('i'))}")
 
 
-def main(asked, names):
+def main(asked, names, at=None):
+    """at 을 주면 그날 종가까지만 보고 짧게 보여준다."""
     for m in (market, flows, themes):
         m.load()
     want, got = {}, {}
@@ -98,6 +116,10 @@ def main(asked, names):
         if not c or len(c) < 3:
             print(f"# {name}: 저장된 일봉이 없음")
             continue
+        if at:
+            c = [x for x in c if x["t"] <= at]
+            print(*brief(sym, name, c) if len(c) > 2 else [f"{name}: {at}에는 자료가 없음"], sep="\n")
+            continue
         f = feats(c)
         rank = " ".join(f"{n} {sum(v > f[k] for v in board[k]) + 1}위" for k, n in RANK.items() if f[k] is not None)
         print(f"# {name}{' (대형주)' if sym in market.large else ''} {len(c)}일치 | {rank}", shape(sym, c), *explain(sym, name, c), sep="\n")
@@ -106,4 +128,6 @@ def main(asked, names):
 if __name__ == "__main__":
     if not os.path.exists(daily.PATH):
         sys.exit("아직 종목을 다 받지 못했어요. 시장 탭의 진행률이 끝난 뒤 다시 실행해 주세요.")
-    main(sys.argv[1:], wait_names())
+    args = sys.argv[1:]
+    at = args.pop(0)[5:] if args and args[0].startswith("--at=") else None
+    main(args, wait_names(), at)
