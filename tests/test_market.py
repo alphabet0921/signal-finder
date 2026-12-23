@@ -1,0 +1,188 @@
+"""일봉 저장소, 테마 순위, 매매 고르기, 검색식을 토스 없이 확인한다."""
+import asyncio, datetime as dt, os, sys
+import pytest
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import daily, flows, market, pre_rules, screener, server, themes, trade
+from daily import KST
+
+DAYS = [d.isoformat() for d in (dt.date(2026, 9, 1) + dt.timedelta(days=i) for i in range(113)) if d.weekday() < 5]   # 마지막 날 12/22
+
+
+def bars(chg=0.0, mult=1.0, amt=1e10, days=DAYS, p=10000.0):
+    """잔잔하다가 마지막 날 chg 만큼 오르고 거래가 평소의 mult 배."""
+    c = [{"t": d, "o": p, "h": p * 1.005, "l": p * .995, "c": p, "v": amt / p} for d in days]
+    q = p * (1 + chg)
+    c[-1] = {"t": days[-1], "o": p, "h": max(p, q) * 1.001, "l": min(p, q) * .999, "c": q, "v": amt * mult / q}
+    return c
+
+
+def theme(i, name, stocks, depth=1):
+    themes.data["sectors"].append({"sectorId": i, "name": name, "depth": depth, "parentSectorId": None})
+    themes.data["members"][i] = list(stocks)
+    for s, c in stocks.items():
+        if c:
+            daily.data[s] = daily.Bars(c)
+        market.markets.setdefault(s, "KOSPI")
+
+
+class Fake:
+    def __init__(self, src):
+        self.src, self.calls = src, []
+
+    async def daily_candles(self, s, n=560):
+        self.calls.append((s, n))
+        return self.src[s][-n:]
+
+
+def test_store_roundtrip_and_broken_file():
+    daily.data["A"] = daily.Bars(bars(.03))
+    daily.state["at"] = "2026-12-22T20:10:00+09:00"
+    daily.save()
+    daily.data.clear()
+    daily.load()
+    assert daily.candles("A")[-1]["t"] == "2026-12-22" and len(daily.data["A"]) == len(DAYS)
+    with open(daily.PATH, "wb") as f:
+        f.write(b"SFD1\x10")
+    daily.data.clear()
+    daily.load()                                    # 깨진 파일이면 비운 채로 시작한다
+    assert daily.data == {}
+
+
+def test_sync_joins_recent_bars_and_reloads_after_split():
+    full = bars(.03)
+    daily.data.update(A=daily.Bars(full[:-3]), B=daily.Bars(full[:-3]), 옛종목=daily.Bars(full))
+    split = [{**x, **{k: x[k] / 2 for k in "ohlc"}} for x in full]
+    t = Fake({"A": full, "B": split})
+    asyncio.run(daily.sync(t, ["A", "B"]))
+    assert daily.data["A"].d[-1] == dt.date(2026, 12, 22).toordinal() and len(daily.data["A"]) == len(full)
+    assert daily.data["B"].c[0] == 5000             # 수정주가가 바뀌면 처음부터 다시 받는다
+    assert "옛종목" not in daily.data
+    assert [n for s, n in t.calls if s == "A"] and max(n for s, n in t.calls if s == "A") <= 200
+
+
+def test_live_price_extends_today_only():
+    daily.data["A"] = daily.Bars(bars())
+    now = dt.datetime(2026, 12, 23, 10, 0, tzinfo=KST)
+    n = len(daily.data["A"])
+    daily.apply_prices([("A", "2026-12-22T15:30:00+09:00", 9000.0)], now)
+    assert len(daily.data["A"]) == n                # 오늘 체결이 없으면 그대로
+    for p in (10100.0, 10300.0, 10200.0):
+        daily.apply_prices([("A", "2026-12-23T10:00:00+09:00", p)], now)
+    daily.apply_volumes({"A": 5000.0}, now)
+    b = daily.candles("A")[-1]
+    assert (len(daily.data["A"]), b["o"], b["h"], b["l"], b["c"], b["v"]) == (n + 1, 10100, 10300, 10100, 10200, 5000)
+
+
+def test_trading_days_ignore_early_birds():
+    for i in range(10):
+        daily.data[f"S{i}"] = daily.Bars(bars())
+    daily.data["S0"].push({"t": "2026-12-23", "o": 1, "h": 1, "l": 1, "c": 1, "v": 1})     # 장전에 혼자 거래된 종목
+    daily.data["S1"] = daily.Bars(bars(days=DAYS[:-9]))                                      # 거래정지
+    assert daily.last_day() == dt.date(2026, 12, 22).toordinal() and market.days_known()[-1] == "2026-12-22"
+
+
+def test_theme_rank_ignores_size_and_giants():
+    theme("1", "큰 테마", {f"B{i}": bars(.01, 1.0, 5e11) for i in range(5)} | {"005930": bars(.05, 9, 9e12)})
+    theme("2", "뜨거운 테마", {f"H{i}": bars(.04, 4.0, 3e10) for i in range(5)})
+    theme("3", "복사 테마", {f"H{i}": None for i in range(4)})                      # 같은 종목이면 하나만
+    theme("4", "떨어진 테마", {f"D{i}": bars(-.03, 8.0, 3e10) for i in range(5)})
+    theme("5", "너무 작은 테마", {f"S{i}": bars(.05, 9.0, 1e8) for i in range(5)})
+    theme("0", "대분류", {f"H{i}": None for i in range(5)}, depth=0)
+    t = market.table(market.rows_at("2026-12-22"))
+    assert [x["n"] for x in t] in (["뜨거운 테마", "큰 테마", "떨어진 테마"], ["복사 테마", "큰 테마", "떨어진 테마"])
+    assert t[0]["x"] == pytest.approx(4.0, abs=.05) and t[0]["chg"] == pytest.approx(.04, abs=.001)
+    assert all(s[0] != "005930" for s in t[1]["st"])
+
+
+def test_past_days_kept_and_half_day_redone():
+    theme("2", "뜨거운 테마", {f"H{i}": bars(.04, 4.0, 3e10) for i in range(5)})
+    market.data["idx"] = {m: {d: 100.0 for d in DAYS} for m in ("KOSPI", "KOSDAQ")}
+    now = dt.datetime(2026, 12, 23, 0, 30, tzinfo=KST)
+    assert not market.rebuild(now)                  # 전 종목을 다 받기 전에는 계산하지 않는다
+    daily.state["at"] = now.isoformat()
+    assert market.rebuild(now)
+    keep, half = DAYS[-3], DAYS[-2]
+    market.data["days"][keep]["mood"] = "저장됨"
+    market.data["days"][half].update(mood="장중", part=True)
+    market.rebuild(now)
+    assert market.data["days"][keep]["mood"] == "저장됨" and market.data["days"][half]["mood"] != "장중"
+
+
+def test_pace_and_flow():
+    now = dt.datetime(2026, 12, 23, 11, 0, tzinfo=KST)
+    assert market.pace(now, "2026-12-22") == 1 and .3 < market.pace(now, "2026-12-23") < .7
+    assert market.pace(now.replace(hour=16), "2026-12-23") == 1
+    for rec in (("2026-12-23", "2026-12-23T09:05:00+09:00", [1, 2, -3]), ("2026-12-23", "2026-12-23T09:06:00+09:00", [1, 2, -3]), ("2026-12-23", "2026-12-23T09:07:00+09:00", [2, 2, -4])):
+        market.add_flow("KOSPI", rec)
+    assert [x[0] for x in market.data["flow"]["KOSPI"]] == ["09:05", "09:07"]
+    market.add_flow("KOSPI", ("2026-12-24", "2026-12-24T09:01:00+09:00", [0, 0, 1]))
+    assert len(market.data["flow"]["KOSPI"]) == 1       # 새 날이면 비우고 시작
+
+
+def test_trade_needs_method_and_caps_at_five():
+    b = trade.Build()
+    now = dt.datetime(2026, 12, 23, 19, 5, tzinfo=KST)
+    n = 0
+    for seed in range(400):
+        for shape in ("jmk_h", "jmk_b", "cjj_e", "jmk_l", "jmk_o"):
+            c = server.fake_candles(seed, shape)
+            c = [{**x, "v": x["v"] * 100} for x in c]
+            b.feed(f"{shape}{seed}", "x", c, pre_rules.run_all(c))
+            n += 1
+        if len(b.night) > 8:
+            break
+    b.feed("근거없음", "x", bars(), [])
+    b.finish(now)
+    assert 0 < len(trade.data["night"]) <= 5
+    for x in trade.data["night"] + trade.data["swing"]:
+        assert x["ways"] and x["stop"] < x["price"] and x["symbol"] != "근거없음"
+    assert not {x["symbol"] for x in trade.data["night"]} & {x["symbol"] for x in trade.data["swing"]}
+
+
+def test_trade_due_once_an_evening():
+    at = lambda d, h, m=0: dt.datetime(2026, 12, d, h, m, tzinfo=KST)
+    assert trade.due(at(23, 1))
+    trade.data["at"] = at(23, 19, 4).isoformat()
+    assert not trade.due(at(23, 20, 10)) and not trade.due(at(24, 14, 50)) and trade.due(at(24, 19, 1))
+    trade.data["at"] = at(25, 19, 4).isoformat()        # 금요일 것은 주말 내내 그대로
+    assert not trade.due(at(27, 12))
+
+
+def test_flows_due_and_streak():
+    at = lambda d, h: dt.datetime(2026, 12, d, h, 10, tzinfo=KST)
+    daily.data["A"] = daily.Bars(bars())
+    flows.data["morning"] = at(23, 1).isoformat()
+    flows.data["evening"] = at(23, 1).isoformat()       # 새벽에 모았어도 그날 저녁엔 다시 모은다
+    assert flows.due(at(23, 6)) is None and flows.due(at(23, 18)) == "evening"
+    assert flows.streak([["d", 3], ["d", 1], ["d", -1], ["d", 5]]) == 2
+
+
+def test_search_logic():
+    for s, c, m in (("U", bars(.05, 3), "KOSPI"), ("V", bars(.05, 1), "KOSDAQ"), ("D", bars(-.05, 3), "KOSPI")):
+        daily.data[s], market.markets[s] = daily.Bars(c), m
+    up, vol = {"id": "chg", "p": {"a": 3, "b": 30}}, {"id": "vx", "p": {"a": 2}}
+    got = lambda c, mk=0: {r["s"] for r in screener.search(c, mk)["rows"]}
+    assert got([up]) == {"U", "V"} and got([up, vol]) == {"U"} and got([up, {**vol, "j": "or"}]) == {"U", "V", "D"}
+    assert got([up, {**vol, "not": True}]) == {"V"} and got([up], 2) == {"V"} and got([]) == set()
+    assert got([{"id": "chg", "p": {"a": -1, "b": 1, "ago": 1}}]) == {"U", "V", "D"}
+    # 자료가 없으면 '제외'로도 통과시키지 않는다
+    assert got([{"id": "frn"}]) == set() and got([{"id": "frn", "not": True}]) == set()
+
+
+def test_search_rejects_bad_input():
+    for bad in (None, [{"id": "없음"}], [{"id": "chg"}] * 21, ["chg"], [{"id": "chg", "p": []}]):
+        with pytest.raises(ValueError):
+            screener.search(bad)
+    c = screener.clean([{"id": "brk", "p": {"m": "<b>", "n": 1e9, "ago": -5}}, {"id": "rsi", "p": {"n": "x", "a": float("nan")}}])
+    assert c[0]["p"] == {"m": "224", "n": 60} and c[0]["ago"] == 0 and c[1]["p"]["n"] == 14 and c[1]["p"]["a"] == 30
+
+
+def test_every_condition_runs():
+    daily.data.update({s: daily.Bars(server.fake_candles(i, p)) for i, (s, p) in enumerate((("A", "jmk_h"), ("B", "cjj_b"), ("C", "none")))})
+    env = screener.make_env()
+    for cid, (g, c) in screener.BY.items():
+        cond = screener.clean([{"id": cid}])[0]
+        yes, known = screener.match(cond, env)
+        assert yes <= known
+        if g in screener.AGO:
+            assert known == {"A", "B", "C"}, cid        # 일봉 조건은 자료가 충분하면 모두 판단한다
