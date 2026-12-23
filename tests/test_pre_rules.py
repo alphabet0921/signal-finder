@@ -38,6 +38,15 @@ def test_guide_covers_every_early_rule():
     assert set(cases.GUIDE) == set(rules.TAB_INFO) - pre_rules.SHOOTING - skip
 
 
+def test_quiz_asks_spot_then_timing():
+    assert set(cases.WRONG) == set(lessons.LESSONS)
+    for rule in set(lessons.LESSONS) | set(cases.GUIDE):
+        assert len(set(cases.timing(rule))) == 3, rule      # 정답 하나와 틀린 때 둘
+    assert not set(cases.BUY_ONLY) & set(cases.GUIDE)
+    c = next(x for x in (cases.make(lessons._candles("jmk_h", s) + lessons._candles("jmk_h", s)[-10:], 10, "연습", lessons._chart) for s in range(1, 40)) if x)
+    assert cases.base(c["rule"]) in c["match"] and c["when"][0] == c["buy"]
+
+
 def test_outcome():
     bar = lambda h, c: {"h": h, "c": c}
     assert cases.outcome([bar(101, 100), bar(99, 94)], 100, 95, 110)[:2] == ("cut", 2)

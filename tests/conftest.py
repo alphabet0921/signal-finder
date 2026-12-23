@@ -16,7 +16,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(market, "markets", {})
     monkeypatch.setattr(themes, "data", {"at": 0, "themes": {}, "shares": {}, "sectors": [], "members": {}})
     monkeypatch.setattr(flows, "data", {"evening": "", "morning": "", "stocks": {}})
-    monkeypatch.setattr(trade, "data", {"at": None, "day": "", "night": [], "swing": [], "past": []})
+    monkeypatch.setattr(trade, "data", {"at": None, "day": "", "night": [], "swing": [], "past": [], "ver": trade.VER})
     monkeypatch.setattr(screener, "hits", {})
     monkeypatch.setattr(daily, "_days", {"key": None, "out": []})
     screener._cache.clear()

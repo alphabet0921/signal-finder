@@ -227,6 +227,7 @@ let E=null,EM='learn',EC='초절정매집차트',EL=null,ES=1,QZ=null;
 let PG={done:{},wrong:{}};try{PG=Object.assign(PG,JSON.parse(localStorage.getItem('sf_edu')||'{}'))}catch(e){}
 const savePG=()=>{try{localStorage.setItem('sf_edu',JSON.stringify(PG))}catch(e){}};
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ESC=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const les=r=>E.find(x=>x.rule===r);
 const top0=()=>scrollTo(0,0);
 async function eduLoad(){try{const r=await fetch('/api/lessons');if(!r.ok)throw 0;E=await r.json()}catch(e){E=null;if(T==='edu')$el('main').innerHTML='<div class="empty">학습 자료를 못 불러왔어요.</div><button class="btn" onclick="eduRender()">다시 불러오기</button>';return}
@@ -257,56 +258,59 @@ ${now.length?`<div class="mh">지금 이 타법에 걸린 종목</div><div class
 :`<button class="btn pri" onclick="ES++;eduRender()">다음 단계 (${ES}/${x.steps.length})</button>`}</div>`}
 function learned(r,nx){PG.done[r]=1;savePG();if(nx)openLesson(nx);else{EL=null;eduRender();top0()}}
 // ---------- 퀴즈 ----------
-const QN=10;
+const QN=5;      // 차트 수. 한 차트에 두 문제씩 묻는다
 function startQuiz(kind){let pool=E;if(kind==='done')pool=E.filter(x=>PG.done[x.rule]);if(kind==='wrong')pool=E.filter(x=>PG.wrong[x.rule]);
- let qs=shuf(pool).slice(0,QN).map(x=>{const q=x.quiz[Math.floor(Math.random()*x.quiz.length)];return Math.random()<.7?mkName(x,q.chart,q.match):mkStop(x,q.chart)});
- // 실제 스캔에 걸린 종목이 있으면 최대 3문제를 실전 차트로 바꾼다
- if(kind==='all'&&D&&!D.mock)shuf(D.signals.filter(s=>s.chart&&(s.rules||[s.rule]).some(les))).slice(0,3).forEach((s,i)=>{const rs=s.rules||[s.rule];if(i<qs.length)qs[i]=mkName(les(rs.find(les)),s.chart,rs,s.stock)});
- QZ={qs:shuf(qs),i:0,ok:0,pick:null,miss:[]};eduRender();top0()}
-function mkName(x,chart,match,stock){const o=shuf(E.filter(y=>!match.includes(y.rule))),near=o.filter(y=>y.channel===x.channel).slice(0,2),far=o.filter(y=>!near.includes(y)).slice(0,1);
- return{x,chart,stock,t:'이 차트는 어떤 타법 자리일까요?',opts:shuf([x,...near,...far]).map(y=>({s:y.name,ok:y===x}))}}
-function mkStop(x,chart){const seen=new Set([x.stop]),w=[];for(const y of shuf(E))if(!seen.has(y.stop)&&w.length<3){seen.add(y.stop);w.push(y)}
- return{x,chart,t:`‘${x.name}’ 자리예요. 언제 정리해야 할까요?`,opts:shuf([x,...w]).map(y=>({s:y.stop,ok:y===x}))}}
-function pick(k){if(QZ.pick!=null)return;QZ.pick=k;const q=QZ.qs[QZ.i];if(q.opts[k].ok){QZ.ok++;delete PG.wrong[q.x.rule]}else{PG.wrong[q.x.rule]=1;QZ.miss.push(q.x.rule)}savePG();eduRender()}
-function nextQ(){QZ.i++;QZ.pick=null;eduRender();top0()}
+ let qs=shuf(pool).slice(0,QN).map(x=>{const q=x.quiz[Math.floor(Math.random()*x.quiz.length)];return mkQ(x,q.chart,q.match)});
+ // 실제 스캔에 걸린 종목이 있으면 최대 2개를 실전 차트로 바꾼다
+ if(kind==='all'&&D&&!D.mock)shuf(D.signals.filter(s=>s.chart&&(s.rules||[s.rule]).some(les))).slice(0,2).forEach((s,i)=>{const rs=s.rules||[s.rule];if(i<qs.length)qs[i]=mkQ(les(rs.find(les)),s.chart,rs,s.stock)});
+ QZ={qs:shuf(qs),i:0,st:0,ok:0,pick:null,miss:[]};eduRender();top0()}
+// 이름 보기 넷: 정답, 같은 유튜버 둘, 다른 유튜버 하나
+function nameOpts(name,ch,match){const o=shuf(E.filter(y=>!match.includes(y.rule))),near=o.filter(y=>y.channel===ch).slice(0,2),far=o.filter(y=>!near.includes(y)).slice(0,1);
+ return shuf([{s:name,ok:1},...[...near,...far].map(y=>({s:y.name}))])}
+const whenOpts=w=>shuf(w.map((s,i)=>({s,ok:!i})));
+// 한 차트에서 먼저 어떤 자리인지, 그다음 언제 살지 묻는다
+const mkQ=(x,chart,match,stock)=>({x,chart,stock,bad:false,opts:[nameOpts(x.name,x.channel,match),whenOpts(x.when)]});
+function pick(k){if(QZ.pick!=null)return;QZ.pick=k;const q=QZ.qs[QZ.i],r=q.x.rule;if(q.opts[QZ.st][k].ok)QZ.ok++;else q.bad=true;
+ if(q.bad){PG.wrong[r]=1;if(!QZ.miss.includes(r))QZ.miss.push(r)}else if(QZ.st)delete PG.wrong[r];savePG();eduRender()}
+function nextQ(){QZ.pick=null;if(QZ.st)QZ.i++;QZ.st^=1;eduRender();top0()}
 function quizView(){if(RQ)return realView();const wr=E.filter(x=>PG.wrong[x.rule]),dn=E.filter(x=>PG.done[x.rule]);
- if(!QZ)return`<div class="card"><p class="q">실전 차트로 매매 연습</p><p class="core">실제 종목을 타법이 나왔던 날로 되감아요. 매수 타점, 손절 기준, 며칠 뒤 대응까지 한 종목에 3문제씩 풀어요.</p>
-<button class="btn pri" onclick="startReal()">실전 연습 시작 (5종목)</button>${RE?`<p class="note">${RE}</p>`:''}</div><div class="card"><p class="q">차트 모양 맞히기</p><p class="core">한 번에 최대 ${QN}문제예요. 틀린 타법은 복습에 모아둘게요.</p>
+ if(!QZ)return`<div class="card"><p class="q">실전 차트로 매매 연습</p><p class="core">실제 종목을 타법이 나왔던 날로 되감아요. 어떤 자리인지 먼저 맞히고, 언제 살지, 손절 기준, 며칠 뒤 대응까지 한 종목에 4문제씩 풀어요.</p>
+<button class="btn pri" onclick="startReal()">실전 연습 시작 (5종목)</button>${RE?`<p class="note">${RE}</p>`:''}</div><div class="card"><p class="q">차트 모양 맞히기</p><p class="core">차트마다 어떤 자리인지 맞히고, 이어서 언제 살지 골라요. 차트 ${QN}개에 ${QN*2}문제예요. 틀린 타법은 복습에 모아둘게요.</p>
 <button class="btn" onclick="startQuiz('all')">전체 타법으로 시작</button>${dn.length>=3?`<button class="btn" onclick="startQuiz('done')">배운 타법만 (${dn.length}개)</button>`:''}${wr.length?`<button class="btn" onclick="startQuiz('wrong')">틀린 타법 복습 (${wr.length}개)</button>`:''}</div>`;
  const n=QZ.qs.length;
- if(QZ.i>=n)return`<div class="card"><p class="q">퀴즈 끝</p><div class="big">${QZ.ok} / ${n}</div>${QZ.miss.length?'<p class="core">틀린 타법을 눌러 다시 배워보세요.</p>':'<p class="core">전부 맞혔어요.</p>'}<button class="btn pri" onclick="QZ=null;eduRender();top0()">퀴즈 다시 고르기</button></div>`+
+ if(QZ.i>=n)return`<div class="card"><p class="q">퀴즈 끝</p><div class="big">${QZ.ok} / ${n*2}</div>${QZ.miss.length?'<p class="core">틀린 타법을 눌러 다시 배워보세요.</p>':'<p class="core">전부 맞혔어요.</p>'}<button class="btn pri" onclick="QZ=null;eduRender();top0()">퀴즈 다시 고르기</button></div>`+
   QZ.miss.map(r=>{const x=les(r);return`<button class="les" onclick="openLesson('${r}')"><span><b>${x.name}</b><small>${x.core}</small></span><i class="bad">복습</i></button>`}).join('');
- const q=QZ.qs[QZ.i],p=QZ.pick,ok=p!=null&&q.opts[p].ok;
- return`<button class="back" onclick="QZ=null;eduRender();top0()">‹ 그만하기</button><div class="bar" style="margin-top:0"><div style="width:${(QZ.i+(p!=null))/n*100}%"></div></div>
-<div class="card"><p class="q">${q.t}</p>${p!=null&&!q.stock?stepChart(q.chart,q.x.steps,9):candles(q.chart)}<p class="note">${QZ.i+1} / ${n} · ${q.stock?(p!=null?'실제 종목: '+ESC(q.stock):'오늘 스캔에 걸린 실제 차트'):'연습용 차트'}</p>
-${q.opts.map((o,k)=>`<button class="ans ${p==null?'':o.ok?'good':k===p?'miss':''}" ${p!=null?'disabled':''} onclick="pick(${k})">${o.s}</button>`).join('')}
-${p!=null?`<div id="res"><p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요. 정답은 ‘'+q.opts.find(o=>o.ok).s+'’'}</p><ol class="steps">${q.x.steps.map(([, ,t],i)=>`<li>${q.stock?'':`<em>${i+1}</em>`}<span>${t}</span></li>`).join('')}</ol><div class="trap"><b>헷갈리지 마세요</b>${q.x.trap}</div><button class="btn pri" onclick="nextQ()">${QZ.i+1<n?'다음 문제':'결과 보기'}</button></div>`:''}</div>`}
-// ---------- 실전 연습: 매수 타점 → 손절 → 대응 ----------
+ const q=QZ.qs[QZ.i],st=QZ.st,o=q.opts[st],p=QZ.pick,done=p!=null,ok=done&&o[p].ok,S=q.x.steps,seen=st&&done?S.length:st||done?S.length-1:0;
+ return`<button class="back" onclick="QZ=null;eduRender();top0()">‹ 그만하기</button><div class="bar" style="margin-top:0"><div style="width:${(QZ.i*2+st+done)/(n*2)*100}%"></div></div>
+<div class="card"><p class="note" style="margin:0 0 4px">${QZ.i+1}번째 차트 · ${['어떤 자리','언제 살까'][st]}</p><p class="q">${st?`‘${q.x.name}’ 자리예요. 언제 사는 게 맞을까요?`:'이 차트는 어떤 자리일까요?'}</p>${seen&&!q.stock?stepChart(q.chart,S,seen):candles(q.chart)}<p class="note">${q.stock?(st||done?'실제 종목: '+ESC(q.stock):'오늘 스캔에 걸린 실제 차트'):'연습용 차트'}</p>
+${o.map((y,k)=>`<button class="ans ${!done?'':y.ok?'good':k===p?'miss':''}" ${done?'disabled':''} onclick="pick(${k})">${y.s}</button>`).join('')}
+${done?`<div id="res"><p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요. 정답은 ‘'+o.find(y=>y.ok).s+'’'}</p><ol class="steps">${S.slice(0,seen).map(([, ,t],i)=>`<li>${q.stock?'':`<em>${i+1}</em>`}<span>${t}</span></li>`).join('')}</ol>${st?`<div class="scn"><div><b class="dn">손절</b>${q.x.stop}</div><div><b class="up">익절</b>${q.x.take}</div></div><div class="trap"><b>헷갈리지 마세요</b>${q.x.trap}</div>`:''}<button class="btn pri" onclick="nextQ()">${!st?'그럼 언제 살까요?':QZ.i+1<n?'다음 차트':'결과 보기'}</button></div>`:''}</div>`}
+// ---------- 실전 연습: 어떤 자리 → 언제 살까 → 손절 → 대응 ----------
 let RQ=null,RE='';
 const ACT={cut:'손절 기준을 깼으니 정리한다',hold:'기준 안에서 움직이니 들고 간다',take:'크게 올랐으니 일부라도 판다'};
 async function startReal(){RE='차트 불러오는 중…';eduRender();try{const r=await fetch('/api/cases');if(!r.ok)throw 0;const j=await r.json();
   if(!j.cases.length){RE='아직 준비된 차트가 없어요. 첫 스캔이 끝난 뒤 다시 눌러주세요.';return eduRender()}
-  const G=j.guide,opt=(c,k)=>{const ok=c[k==='buy'?'buy':'cut'],i=k==='buy'?0:1,w=shuf([...new Set(Object.values(G).map(g=>g[i]))].filter(t=>t!==ok)).slice(0,2);return shuf([{s:ok,ok:1},...w.map(t=>({s:t}))])};
-  RQ={mock:j.mock,i:0,step:0,pick:null,ok:0,list:j.cases.map(c=>({...c,qs:[opt(c,'buy'),opt(c,'cut'),Object.keys(ACT).map(a=>({s:ACT[a],ok:a===c.act}))]}))};RE=''}
+  const cuts=[...new Set(Object.values(j.guide).map(g=>g[1]))],cutOpts=c=>shuf([{s:c.cut,ok:1},...shuf(cuts.filter(t=>t!==c.cut)).slice(0,2).map(s=>({s}))]);
+  RQ={mock:j.mock,i:0,step:0,pick:null,ok:0,list:j.cases.map(c=>({...c,qs:[nameOpts(c.name,c.channel,c.match),whenOpts(c.when),cutOpts(c),Object.keys(ACT).map(a=>({s:ACT[a],ok:a===c.act}))]}))};RE=''}
  catch(e){RE='차트를 못 불러왔어요. 잠시 뒤 다시 눌러주세요.'}eduRender();top0()}
 // 문제 시점까지만 자른 차트
 function cutChart(c,show,lines){const n=c.chart.d.length-c.after+show,ma={};for(const k in c.chart.ma)ma[k]=c.chart.ma[k].slice(0,n);return candles({d:c.chart.d.slice(0,n),ma,lines})}
 function pickReal(k){if(RQ.pick!=null)return;RQ.pick=k;if(RQ.list[RQ.i].qs[RQ.step][k].ok)RQ.ok++;eduRender()}
-function nextReal(){RQ.pick=null;if(RQ.step<2)RQ.step++;else{RQ.step=0;RQ.i++}eduRender();top0()}
+function nextReal(){RQ.pick=null;if(RQ.step<3)RQ.step++;else{RQ.step=0;RQ.i++}eduRender();top0()}
 function realView(){const n=RQ.list.length;
- if(RQ.i>=n)return`<div class="card"><p class="q">실전 연습 끝</p><div class="big">${RQ.ok} / ${n*3}</div><p class="core">문제에 나온 결과는 요즘 거래가 많은 종목에서 뽑은 거라, 타법의 실제 승률은 아니에요.</p><button class="btn pri" onclick="RQ=null;startReal()">새 종목으로 한 번 더</button><button class="btn" onclick="RQ=null;eduRender();top0()">끝내기</button></div>`;
+ if(RQ.i>=n)return`<div class="card"><p class="q">실전 연습 끝</p><div class="big">${RQ.ok} / ${n*4}</div><p class="core">문제에 나온 결과는 요즘 거래가 많은 종목에서 뽑은 거라, 타법의 실제 승률은 아니에요.</p><button class="btn pri" onclick="RQ=null;startReal()">새 종목으로 한 번 더</button><button class="btn" onclick="RQ=null;eduRender();top0()">끝내기</button></div>`;
  const c=RQ.list[RQ.i],st=RQ.step,p=RQ.pick,done=p!=null,q=c.qs[st],ok=done&&q[p].ok,buyL=[c.close,'#191f28'],stopL=[c.stop,'#3182f6'],takeL=[c.take,'#f04452'];
- const show=st<2?0:done?c.after:c.day,lines=st===0?[]:st===1?(done?[buyL,stopL]:[buyL]):[buyL,stopL,takeL];
- const T=[`‘${c.name}’ 자리예요. 언제 사는 게 맞을까요?`,`${won(c.close)}원에 샀어요. 언제 손절해야 할까요?`,`산 지 ${c.day}일째예요. 어떻게 할까요?`][st];
+ const show=st<3?0:done?c.after:c.day,lines=st<2?[]:st===2?(done?[buyL,stopL]:[buyL]):[buyL,stopL,takeL];
+ const T=['이 차트는 어떤 자리일까요?',`‘${c.name}’ 자리예요. 언제 사는 게 맞을까요?`,`${won(c.close)}원에 샀어요. 언제 손절해야 할까요?`,`산 지 ${c.day}일째예요. 어떻게 할까요?`][st];
  const last=c.chart.d[c.chart.d.length-c.after+c.day-1];
- const why=[`${c.channel} 방식의 매수 타점은 ‘${c.buy}’예요. 이날 종가 ${won(c.close)}원이 그 자리였어요.`,
+ const why=[`${c.channel}의 ‘${c.name}’ 자리예요.`,`${c.channel} 방식의 매수 타점은 ‘${c.buy}’예요. 이날 종가 ${won(c.close)}원이 그 자리였어요.`,
   `이 타법은 ‘${c.cut}’예요. 이 차트에서는 ${won(c.stop)}원이고, 산 가격에서 ${pct(c.stop/c.close-1)}예요.`,
   {cut:`${c.day}일째 종가 ${won(last[4])}원이 손절 기준 ${won(c.stop)}원 아래예요. 기다리지 않고 정리하는 자리예요.`,hold:`종가가 손절 기준 ${won(c.stop)}원 위에 있고, 익절선 ${won(c.take)}원에도 아직 안 닿았어요.`,take:`${c.day}일째 고가 ${won(last[2])}원이 익절선 ${won(c.take)}원에 닿았어요. 일부 챙기고 나머지는 기준대로 끌고 가요.`}[c.act]][st];
- return`<button class="back" onclick="RQ=null;eduRender();top0()">‹ 그만하기</button><div class="bar" style="margin-top:0"><div style="width:${(RQ.i*3+st+done)/(n*3)*100}%"></div></div>
-<div class="card"><p class="note" style="margin:0 0 4px">${RQ.i+1}번째 종목 · ${['매수 타점','손절 기준','대응'][st]}</p><p class="q">${T}</p>${cutChart(c,show,lines)}
+ return`<button class="back" onclick="RQ=null;eduRender();top0()">‹ 그만하기</button><div class="bar" style="margin-top:0"><div style="width:${(RQ.i*4+st+done)/(n*4)*100}%"></div></div>
+<div class="card"><p class="note" style="margin:0 0 4px">${RQ.i+1}번째 종목 · ${['어떤 자리','언제 살까','손절 기준','대응'][st]}</p><p class="q">${T}</p>${cutChart(c,show,lines)}
 ${lines.length?`<p class="note">점선: 검정 매수${lines.length>1?', 파랑 손절':''}${lines.length>2?', 빨강 익절':''}</p>`:''}
 ${q.map((o,k)=>`<button class="ans ${!done?'':o.ok?'good':k===p?'miss':''}" ${done?'disabled':''} onclick="pickReal(${k})">${o.s}</button>`).join('')}
-${done?`<p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요'}</p><p class="story" style="margin-top:8px">${why}</p>${st===2?`<div class="trap" style="background:#e8f3ff;color:#1b3a6b"><b style="color:#1b64da">${RQ.mock?'연습용 가짜 종목':'실제 결과'}</b>${ESC(c.stock)} · ${c.date} · ${c.after}일 뒤 ${pct(c.ret)}</div>`:''}<button class="btn pri" onclick="nextReal()">${st<2?'다음':RQ.i+1<n?'다음 종목':'결과 보기'}</button>`:''}</div>`}
+${done?`<p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요'}</p><p class="story" style="margin-top:8px">${why}</p>${st===3?`<div class="trap" style="background:#e8f3ff;color:#1b3a6b"><b style="color:#1b64da">${RQ.mock?'연습용 가짜 종목':'실제 결과'}</b>${ESC(c.stock)} · ${c.date} · ${c.after}일 뒤 ${pct(c.ret)}</div>`:''}<button class="btn pri" onclick="nextReal()">${!st?'그럼 언제 살까요?':st<3?'다음':RQ.i+1<n?'다음 종목':'결과 보기'}</button>`:''}</div>`}
 function render(){$el('ttl').textContent=T==='con'?'개념 정리':'타법 학습';if(T==='edu')return eduRender();$el('meta').textContent=`개념 ${CONCEPTS.reduce((n,x)=>n+x.items.length,0)}개`;$el('chips').innerHTML=conChips();$el('main').innerHTML=conView()}
 // 바깥 화면에서 부르는 문
 window.Study={

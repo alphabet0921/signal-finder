@@ -166,6 +166,24 @@ def test_trade_needs_method_and_caps_at_five():
     assert not {x["symbol"] for x in trade.data["night"]} & {x["symbol"] for x in trade.data["swing"]}
 
 
+def test_trade_wants_stock_that_burst():
+    """거래가 터진 적 없는 조용한 큰 종목은 타법 모양이 맞고 외국인이 사도 종가베팅에 안 나온다."""
+    flat = [{**x, "v": 1e6} for x in server.fake_candles(3, "jmk_h")]
+    assert trade.spark(flat, 20) is None
+    c = server.fake_candles(3, "jmk_h")
+    hot = trade.spark(c, 20)
+    assert hot and hot[1] >= .12 and hot[2] >= 5
+    sigs = pre_rules.run_all(c)
+    for name, k in (("조용", [{**x, "v": 1e8} for x in c]), ("끼", [{**x, "v": x["v"] * 100} for x in c])):
+        flows.data["stocks"][name] = {"f": [[k[-1]["t"], 5]], "i": [[k[-1]["t"], 5]]}
+        b = trade.Build()
+        b.feed(name, name, k, sigs)
+        assert all(x["heat"] for x in b.night) and (name == "끼" or not b.night)
+        assert not any(e[2] for e in trade.helpers(name, k, "") if "샀" in e[0] or "순매수" in e[0])
+    trade.data.update(at="2099-01-01T19:00:00+09:00", ver=1)
+    assert trade.due(dt.datetime(2026, 12, 23, 12, tzinfo=KST))          # 기준이 바뀌면 다시 고른다
+
+
 def test_trade_due_once_an_evening():
     at = lambda d, h, m=0: dt.datetime(2026, 12, d, h, m, tzinfo=KST)
     assert trade.due(at(23, 1))
