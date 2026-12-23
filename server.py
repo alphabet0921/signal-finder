@@ -38,9 +38,13 @@ watch.extra = lambda: [p["symbol"] for p in morning.data["picks"]]
 
 
 # ---------- 로그인(간단한 비밀번호) ----------
+# 바로가기 로고는 브라우저가 비밀번호 없이 가져가기도 해서 이 파일들만 열어 둔다
+OPEN_FILES = {"/manifest.json": "manifest.json", **{f"/icon-{n}.png": f"icons/icon-{n}.png" for n in (180, 192, 512)}}
+
+
 @app.middleware("http")
 async def auth(request: Request, call_next):
-    if APP_PASSWORD:
+    if APP_PASSWORD and request.url.path not in OPEN_FILES:
         h = request.headers.get("authorization", "")
         ok = False
         if h.startswith("Basic "):
@@ -753,3 +757,11 @@ async def index():
 @app.get("/study.js")
 async def study():
     return FileResponse(os.path.join(HERE, "static", "study.js"), headers={"Cache-Control": "no-cache"})
+
+
+async def open_file(request: Request):
+    return FileResponse(os.path.join(HERE, "static", OPEN_FILES[request.url.path]), headers={"Cache-Control": "public, max-age=3600"})
+
+
+for _path in OPEN_FILES:
+    app.add_api_route(_path, open_file, methods=["GET"])
