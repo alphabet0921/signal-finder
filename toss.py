@@ -26,7 +26,8 @@ class Toss:
         self.token, self.token_exp = None, 0.0
         self.http = httpx.AsyncClient(base_url=BASE, timeout=15)
         # 문서의 그룹별 한도보다 조금 낮게
-        self.lim = {"chart": RateLimiter(15), "data": RateLimiter(10), "rank": RateLimiter(4),
+        self.lim = {"chart": RateLimiter(18), "data": RateLimiter(10), "rank": RateLimiter(4),
+                    "index": RateLimiter(8), "index_chart": RateLimiter(4), "flow": RateLimiter(8),
                     "stock_all": RateLimiter(0.8), "sector": RateLimiter(3), "stock": RateLimiter(3)}
         self.tok_lock = asyncio.Lock()
 
@@ -123,3 +124,34 @@ class Toss:
     async def sector_stocks(self, sector_id):
         res = await self.get(f"/api/v1/sectors/{sector_id}/stocks", "sector", marketCountry="KR")
         return res["stocks"]
+
+    async def prices(self, symbols):
+        """[(종목, 시각, 현재가)]"""
+        out = []
+        for i in range(0, len(symbols), 200):
+            for x in await self.get("/api/v1/prices", "data", symbols=",".join(symbols[i:i + 200])):
+                if x.get("timestamp"):
+                    out.append((x["symbol"], x["timestamp"], float(x["lastPrice"])))
+        return out
+
+    async def index_prices(self):
+        res = await self.get("/api/v1/market-indicators/prices", "index", symbols="KOSPI,KOSDAQ")
+        return {x["symbol"]: (x["timestamp"][:10], float(x["lastPrice"])) for x in res if x.get("timestamp")}
+
+    async def index_days(self, symbol, count=200):
+        """{날짜: 종가}"""
+        res = await self.get(f"/api/v1/market-indicators/{symbol}/candles", "index_chart", interval="1d", count=count)
+        return {x["timestamp"][:10]: float(x["closePrice"]) for x in res["candles"]}
+
+    async def index_flow(self, symbol):
+        """최근 20일, 최신순: [(날짜, 갱신 시각, [개인, 외국인, 기관] 순매수 금액)]"""
+        res = await self.get(f"/api/v1/market-indicators/{symbol}/investor-trading", "index", interval="1d", count=20)
+        return [(r["date"], r["updatedAt"], [int(r[k]["buyAmount"]) - int(r[k]["sellAmount"]) for k in ("individual", "foreigner", "institution")])
+                for r in res["records"]]
+
+    async def stock_records(self, symbol, kind, count):
+        """kind: investor-trading, program-trades, short-selling, credit-trades. 최신순."""
+        return (await self.get(f"/api/v1/stocks/{symbol}/{kind}", "flow", count=count))["records"]
+
+    async def warnings(self, symbol):
+        return [x["warningType"] for x in await self.get(f"/api/v1/stocks/{symbol}/warnings", "stock")]

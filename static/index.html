@@ -3,444 +3,335 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f2f4f6">
 <title>시그널파인더</title>
-<meta name="claude:search" content="휴대폰용 주식 단타 검색기 화면입니다. 조건에 걸린 종목 카드에 타법, 진입가, 손절가, 목표가와 근거가 나오고, 학습 탭에서 타법을 단계별 차트와 퀴즈로 익힙니다. 밝은 증권 앱 스타일입니다.">
+<link rel="manifest" href="/manifest.json?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/icon-180.png?v=2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{--bg:#f2f4f6;--card:#fff;--line:#e5e8eb;--tx:#191f28;--sub:#4e5968;--mut:#8b95a1;--up:#f04452;--dn:#3182f6;--blue:#3182f6;--soft:#f2f4f6;--acc:#3182f6}
-*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;padding-bottom:84px;letter-spacing:-.01em}
-header{position:sticky;top:0;background:var(--bg);padding:calc(18px + env(safe-area-inset-top)) 20px 6px;z-index:5}
-h1{font-size:26px;font-weight:700;margin:0;letter-spacing:-.03em}.meta{color:var(--mut);font-size:13px;margin-top:4px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:0;background:#fff;color:var(--sub);border-radius:999px;padding:8px 14px;font:600 14px Pretendard,sans-serif;min-height:36px}
-.chip.on{background:var(--tx);color:#fff}
-main{padding:6px 16px}.card{background:var(--card);border-radius:22px;padding:20px;margin-bottom:12px}
-.row{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
-.rec{color:var(--blue);font-size:13px;font-weight:700;margin-bottom:6px}
-.nm{font-weight:700;font-size:21px;letter-spacing:-.03em}.sym{color:var(--mut);font-size:13px;margin-left:6px}
-.px{font-weight:700;font-size:19px;display:block;text-align:right}.up{color:var(--up)}.dn{color:var(--dn)}
-.chg{font-size:14px;font-weight:600;display:block;text-align:right}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:4px 9px;border-radius:8px;background:var(--soft);color:var(--sub);margin:10px 6px 0 0}
-.tag.hyp{background:#fff4e6;color:#e07b00}
-.story{margin:14px 0 0;padding:16px;background:#f9fafb;border-radius:16px;font-size:15px;line-height:1.7;color:#333d4b}
-.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
-.lv div{background:var(--soft);border-radius:14px;padding:10px 4px;font-weight:700;font-size:15px}.lv small{display:block;color:var(--mut);font-size:12px;font-weight:500;margin-bottom:2px}
-ul{margin:6px 0 0;padding-left:18px;color:var(--sub);font-size:14px}.cht{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 6px 6px}.cht svg{display:block;width:100%;height:170px}.lg{display:flex;gap:10px;font-size:11px;color:var(--mut);padding:4px 4px 0;font-weight:600}
-details{margin-top:12px;font-size:14px;color:var(--sub)}summary{cursor:pointer;padding:6px 0;font-weight:600;color:var(--mut)}
-.chips{flex-wrap:wrap}.row2{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:2px}.row2 .chip{flex:none}.chip.sm{font-size:13px;padding:6px 12px}.conf{display:inline-block;background:#fff0f1;color:#f04452;font-weight:700;font-size:13px;padding:4px 10px;border-radius:8px;margin-bottom:8px}.mh{margin-top:14px;font-weight:700;font-size:15px}.mh small{color:var(--sub);font-weight:500;margin-left:4px}.mh2{margin-top:8px;font-weight:700;font-size:13px}.scn{margin-top:10px;display:grid;gap:6px;font-size:14px;color:var(--sub)}.scn div{display:flex;gap:10px;align-items:baseline}.scn b{flex:none;font-size:13px}
-.src{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.src a{color:var(--blue);text-decoration:none;font-weight:600;background:#e8f3ff;padding:6px 10px;border-radius:8px;font-size:13px}
-.sec{font-weight:700;font-size:17px;margin:18px 4px 10px;display:flex;justify-content:space-between;align-items:baseline}.sec span{font-size:12px;color:var(--mut);font-weight:500}
-.con{padding:16px 18px}.con p{margin:6px 0 0;color:#333d4b;font-size:15px;line-height:1.65}.nm2{font-weight:700;font-size:17px}.vl{display:inline-block;margin-top:10px;color:var(--blue);font-size:13px;font-weight:600;text-decoration:none}
-.btn{width:100%;margin-top:12px;padding:15px;border-radius:16px;border:0;background:var(--soft);color:var(--sub);font:700 16px Pretendard,sans-serif;min-height:52px}
-.btn.pri{background:var(--blue);color:#fff}.btn:active{filter:brightness(.95)}
-.empty{color:var(--mut);text-align:center;padding:60px 10px;font-size:15px}
-.banner{background:#e8f3ff;color:#1b64da;border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:12px;font-weight:500}
-.err{background:#ffeeee;color:#d22030}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:0;color:var(--mut);padding:14px 0;font:600 14px Pretendard,sans-serif;min-height:56px}nav button.on{color:var(--tx)}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 2px;border-bottom:1px solid var(--line);text-align:right}td:first-child{text-align:left;color:var(--sub)}
-.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.sum div{background:#fff;border-radius:18px;padding:14px 6px;text-align:center;color:var(--mut);font-size:13px}.sum b{display:block;font-size:22px;color:var(--tx);margin-top:2px}
-input{font:16px Pretendard,sans-serif}
-.seg{display:flex;background:#e5e8eb;border-radius:14px;padding:4px;margin-top:14px}.seg button{flex:1;border:0;background:none;border-radius:11px;font:700 15px Pretendard,sans-serif;color:var(--sub);min-height:44px}.seg button.on{background:#fff;color:var(--tx)}
-.les{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:#fff;border-radius:18px;padding:16px;margin-bottom:8px;font:inherit;color:inherit}.les>span{flex:1}.les b{display:block;font-size:17px;letter-spacing:-.02em}.les small{display:block;color:var(--sub);font-size:14px;line-height:1.5;margin-top:2px}.les i{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--mut)}.les i.ok{color:var(--blue)}.les i.bad{color:var(--up)}
-.bar{height:8px;background:#e5e8eb;border-radius:9px;overflow:hidden;margin:10px 4px 16px}.bar div{height:100%;background:var(--blue);border-radius:9px}
-.back{border:0;background:none;color:var(--sub);font:600 15px Pretendard,sans-serif;padding:0 4px;min-height:44px}
-.plot{position:relative;padding-top:24px}.hl{position:absolute;top:0;bottom:0;background:rgba(49,130,246,.13);border-radius:6px;min-width:10px}.hl em{position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;font:700 12px/20px Pretendard,sans-serif;text-align:center}
-.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}.steps li{display:flex;gap:10px;font-size:15px;line-height:1.6;color:#333d4b}.steps em{flex:none;width:22px;height:22px;margin-top:1px;border-radius:50%;background:var(--blue);color:#fff;font:700 13px/22px Pretendard,sans-serif;text-align:center}
-.core{font-size:16px;color:var(--sub);margin:4px 0 0}.trap{margin-top:14px;padding:14px 16px;background:#fff4e6;border-radius:16px;font-size:15px;line-height:1.6;color:#7a4300}.trap b{display:block;font-size:13px;color:#b85f00}
-.note{font-size:13px;color:var(--mut);margin:8px 4px 0}
-.ans{display:block;width:100%;text-align:left;border:2px solid transparent;background:var(--soft);border-radius:14px;padding:13px 14px;margin-top:8px;font:600 16px/1.45 Pretendard,sans-serif;color:var(--tx);min-height:50px}.ans.good{background:#e8f3ff;border-color:var(--blue);color:#1b64da}.ans.miss{background:#fff0f1;border-color:var(--up);color:#d22030}
-.q{font-weight:700;font-size:19px;letter-spacing:-.02em;margin:0}.res{font-weight:700;font-size:17px;margin:18px 0 0}.big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
+:root{color-scheme:light;--bg:#f2f4f6;--tx:#191f28;--sub:#4e5968;--mut:#6b7684;--line:#e5e8eb;--soft:#f2f4f6;--up:#e42939;--dn:#1b64da;--blue:#3182f6;--spring:cubic-bezier(.34,1.45,.5,1);--ease:cubic-bezier(.22,.8,.26,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.015em;overflow-x:clip;word-break:keep-all}
+button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #90c2ff;outline-offset:2px}
-.tg{display:inline-block;font-size:13px;font-weight:600;color:var(--sub);background:var(--soft);border-radius:8px;padding:3px 8px;margin:6px 5px 0 0}
-body.vw{padding-bottom:0;overflow:hidden}body.vw main{padding:4px 0 0}body.vw h1{display:none}body.vw header{padding:calc(8px + env(safe-area-inset-top)) 12px 4px}body.vw .chips{padding:8px 0 2px;gap:6px}body.vw .meta{margin:0 4px;font-size:12px}body.vw .seg button{min-height:40px}
-.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.deck::-webkit-scrollbar{display:none}
-.pg{flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;padding:0 12px;overflow-y:auto}
-.pg .in{background:#fff;border-radius:20px;padding:14px 14px 16px;min-height:100%;display:flex;flex-direction:column}
-.pg .cht{flex:1 0 auto;display:flex;flex-direction:column;margin-top:10px;padding:6px 4px}.pg .cht svg{height:max(230px,calc(var(--dh,520px) - 300px))}
-.why{font-size:15px;line-height:1.5;margin:10px 0 0;color:#333d4b}.why b{color:var(--blue)}.why b.hot{color:var(--up)}
-.pg .lv{margin-top:10px}.pg .lv div{padding:7px 4px}
-.pos{display:flex;align-items:center;gap:8px;padding:8px 12px}.pos button{flex:1;border:0;border-radius:14px;min-height:48px;background:#fff;color:var(--sub);font:700 16px Pretendard,sans-serif}.pos button.pri{background:var(--blue);color:#fff}.pos button:disabled{opacity:.35}.pos span{flex:none;min-width:64px;text-align:center;font-weight:700;font-size:15px;color:var(--sub)}
-.plt{position:relative}.mk{white-space:nowrap;position:absolute;transform:translate(-50%,-50%);font:700 12px/18px Pretendard,sans-serif;color:#fff;background:#191f28;border-radius:9px;min-width:18px;padding:0 5px;text-align:center;font-style:normal}.mk.buy{background:var(--up)}
-.pl{display:grid;gap:6px;margin-top:8px}.pl div{background:var(--soft);border:2px solid transparent;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.5;color:var(--sub)}.pl b{display:block;color:var(--tx);font-size:15px}.pl .on{border-color:var(--blue);background:#e8f3ff}.seg button{padding:0 2px;white-space:nowrap}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:480px;min-height:100vh;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(124px + env(safe-area-inset-bottom))}
+.seg{position:relative;display:flex;background:#e5e8eb;border-radius:14px;padding:3px}
+.seg i{position:absolute;top:3px;bottom:3px;left:3px;background:#fff;border-radius:11px;box-shadow:0 1px 4px rgba(25,31,40,.1);transition:transform .38s var(--spring)}
+.seg button{position:relative;flex:1;min-height:44px;padding:0 13px;text-align:center;font-weight:600;color:var(--mut);white-space:nowrap;transition:color .2s}
+.seg button[aria-pressed=true]{color:var(--tx)}
+section{display:none}section.on{display:block;animation:in .34s var(--ease)}
+/* 옆으로 밀면 화면 폭이 잠깐 넓어져 하단 메뉴까지 흔들린다. 그래서 흐려졌다 나타나기만 한다 */
+@keyframes in{from{opacity:0}}
+h1{font-size:27px;line-height:1.3;font-weight:700;letter-spacing:-.035em;margin:0 4px}
+.lead{margin:6px 4px 16px;color:var(--sub);font-size:15px}
+.box{background:#fff;border-radius:24px;padding:20px;margin-bottom:12px}
+h2{font-size:19px;font-weight:700;letter-spacing:-.03em}
+.hint{color:var(--mut);font-size:13px;margin-top:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}.num{font-variant-numeric:tabular-nums}
+.idx{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.idx span{display:block;color:var(--sub);font-size:14px}.idx b{display:block;font-size:26px;line-height:1.25;letter-spacing:-.03em}
+.br{display:flex;gap:3px;height:12px;margin:18px 0 8px}.br i{border-radius:6px;transition:flex-grow .6s var(--ease)}
+.brl{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.flow{list-style:none;margin:16px 0 0;padding:16px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:15px;color:var(--sub)}
+.flow b{color:var(--tx)}
+.press{transition:transform .32s var(--spring),background .2s;user-select:none;-webkit-user-select:none}
+.press:active{transform:scale(.97);transition-duration:.12s}
+.big1{display:flex;gap:12px;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+.th{margin:2px -8px 0;border-radius:18px}
+.th>button{display:flex;gap:12px;align-items:center;width:100%;padding:8px;border-radius:16px}
+.th>button:active,.row:active{background:var(--soft)}
+.rk{flex:none;width:22px;font-size:18px;font-weight:700;color:var(--blue);text-align:center}
+.gr{flex:1}.gr b{display:block;font-size:17px;line-height:1.35}.gr small{display:block;font-size:14px;color:var(--sub)}
+.rt{flex:none;text-align:right}.rt b{display:block;font-size:17px;line-height:1.35}.rt small{display:block;font-size:14px;color:var(--mut)}
+.chev{flex:none;width:18px;height:18px;color:#b0b8c1;transition:transform .34s var(--spring)}[aria-expanded=true] .chev{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .36s var(--ease);visibility:hidden}.fold.open{grid-template-rows:1fr;visibility:visible}.fold>div{overflow:hidden}
+.fold .in{background:var(--soft);border-radius:16px;margin:2px 8px 8px;padding:6px 14px}
+.mini{display:flex;justify-content:space-between;gap:8px;padding:8px 0;font-size:15px}.mini em{font-style:normal;color:var(--blue);font-size:13px;font-weight:700;margin-left:6px}
+.row{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);margin:0 -8px;padding:10px 8px;border-radius:16px}
+.warn{background:#fff4e6;color:#7a4300;border-radius:20px;padding:16px 18px;margin-bottom:12px;font-size:15px}.warn b{display:block;font-size:17px}
+.card{display:block;width:100%}
+.top{display:flex;justify-content:space-between;gap:10px}.top b{font-size:20px;letter-spacing:-.03em;line-height:1.3;display:block}.top small{font-size:14px;color:var(--sub);display:block}
+.top small.up{color:var(--up)}.top small.dn{color:var(--dn)}.top .r{text-align:right;flex:none}
+.why{margin-top:12px;font-size:16px;font-weight:600;line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tags span{font-size:13px;font-weight:600;background:var(--soft);color:var(--sub);padding:4px 9px;border-radius:9px}.tags b{color:#1b64da}.tags .hot{background:#fff0f1;color:#d22030}
+svg.ch{display:block;width:100%;height:auto;margin-top:12px}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;background:var(--soft);border-radius:16px;padding:11px 4px;text-align:center}
+.lv span{display:block;font-size:13px;color:var(--mut)}.lv b{font-size:16px}
+.deck{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-padding:0 16px}.deck::-webkit-scrollbar{display:none}
+.deck .box{flex:none;width:calc(100% - 22px);scroll-snap-align:start;margin:0}
+.dots{display:flex;justify-content:center;gap:6px;padding:14px 0 18px}.dots i{width:7px;height:7px;border-radius:7px;background:#c9d0d8;transition:width .34s var(--spring),background .2s}.dots i.on{width:22px;background:var(--blue)}
+.ask{font-weight:700;margin:16px 0 8px}
+.deck .seg button{padding:0 2px;font-size:15px}
+.do{margin-top:10px;background:#e8f3ff;color:#123f86;border-radius:16px;padding:13px 15px;font-size:15px;min-height:96px}.do b{display:block;font-size:16px}
+.ico{flex:none;width:42px;height:42px;border-radius:14px;background:#e8f3ff;color:var(--blue);display:grid;place-items:center}.ico svg{width:22px;height:22px}
+nav{position:fixed;z-index:5;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 32px),420px);height:68px;transform:translateX(-50%);display:flex;padding:6px;border-radius:34px;background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 8px 28px rgba(25,31,40,.14),0 1px 3px rgba(25,31,40,.08);touch-action:none;user-select:none;-webkit-user-select:none}
+#pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:28px;background:#e8f3ff;transition:transform .32s var(--ease)}
+nav.drag #pill{transition:transform .08s linear}
+nav button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--mut);border-radius:28px;transition:color .25s;touch-action:none}
+nav svg{width:24px;height:24px;transition:transform .42s var(--spring)}nav button.on{color:#1b64da}nav button.on svg{transform:translateY(-1px) scale(1.1)}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:480px;max-height:88dvh;border-radius:28px 28px 0 0;background:#fff;color:inherit;overflow:hidden;transform:translateY(100%);transition:transform .42s var(--ease)}
+dialog[open]{display:flex;flex-direction:column}dialog.show{transform:none}dialog.drag{transition:none}
+dialog::backdrop{background:rgba(25,31,40,.45);opacity:0;transition:opacity .3s}dialog.show::backdrop{opacity:1}
+.grab{flex:none;height:32px;touch-action:none;cursor:grab;display:grid;place-items:center}.grab::before{content:"";width:42px;height:5px;border-radius:5px;background:#d1d6db}
+.sheet{overflow-y:auto;overscroll-behavior:contain;padding:0 20px 12px}
+.sheet h3{font-size:17px;margin:22px 0 8px}.sheet ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.sheet li{display:flex;gap:12px;font-size:15px;color:var(--sub)}.sheet li b{display:block;color:var(--tx);font-size:16px}.sheet li>i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font:700 13px/24px Pretendard,sans-serif;text-align:center}
+.close{flex:none;margin:8px 20px calc(18px + env(safe-area-inset-bottom));min-height:54px;border-radius:18px;background:var(--blue);color:#fff;font-weight:700;font-size:17px;text-align:center}
+.hd{display:flex;align-items:center;gap:6px;min-height:44px}.hd h1{flex:1;white-space:nowrap;font-size:25px}.go{flex:none;min-height:44px;padding:0 13px;border-radius:15px;background:#fff;font-size:15px;font-weight:700;color:#1b64da}#back,#rb{flex:none;width:44px;height:44px;display:grid;place-items:center}#back[hidden],#rb[hidden]{display:none}#back svg,#rb svg{width:24px}
+.ix{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--sub);margin:0 4px 8px;white-space:nowrap}.ix i{font-style:normal;color:var(--mut)}
+.map{background:#fff;border-radius:20px;padding:7px 6px 5px;margin-bottom:10px}
+.map button,.map p{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,1.05fr);align-items:center;width:100%;padding:0 8px;text-align:right;white-space:nowrap}.map p{font-size:13px;color:var(--mut);line-height:18px}.map p :first-child,.map button b:first-child{text-align:left}
+.map button{height:max(31px,calc((30svh - 96px)/5));border-radius:11px;font-size:15px}.map button:active{background:var(--soft)}.map button b:first-child{font-size:16px}.map i{font-style:normal;color:var(--sub)}
+.x{justify-self:end;font-weight:700;border-radius:8px;padding:1px 7px;font-size:15px;line-height:1.5}
+#tm{margin:8px 0 18px}h2.big{font-size:23px;margin:0 4px;line-height:1.35}
+.mh{display:flex;align-items:center;justify-content:space-between}.mh button{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--sub)}.mh button:disabled{opacity:.25}.mh svg{width:22px;height:22px}
+.cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:4px -8px 10px;text-align:center}.cal>span{font-size:13px;color:var(--mut);padding-bottom:2px}
+.cal button,.cal div{min-height:60px;border-radius:13px;padding:3px 0;text-align:center;font-size:13px;line-height:1.4;color:#a0a9b4}.cal button{background:var(--soft);color:var(--tx)}.cal button.u{background:#fff0f1}.cal button.d{background:#edf4ff}.cal button b,.cal button em{display:block;font-style:normal;white-space:nowrap}.cal button i{font-style:normal;color:var(--sub)}.cal button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--blue)}
+.dd{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.dd h3{font-size:17px}.dd p{font-size:14px;color:var(--sub);margin-bottom:4px}
+.dd .row{padding-block:7px}.bar{height:8px;border-radius:8px;background:#e5e8eb;margin:12px 0 6px;overflow:hidden}.bar i{display:block;height:100%;border-radius:8px;background:var(--blue)}
+.room{display:flex;flex-direction:column;width:100%;padding:24px;gap:4px}.room b{font-size:23px;letter-spacing:-.03em;margin-top:16px}.room span:not(.ico){color:var(--sub)}.room em{font-style:normal;font-weight:700;font-size:15px;color:#1b64da;margin-top:12px}.room .ico{width:56px;height:56px;border-radius:18px}.room .ico svg{width:28px;height:28px}#r0{margin-top:10px}
+.mk{margin-top:14px}.mt{display:flex;justify-content:space-between;align-items:center}.mk .br{margin:6px 0 5px}.fl{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.fl .seg{margin:10px 0 14px}
+.live{font-size:13px;font-weight:700;color:var(--up);display:flex;align-items:center;gap:5px}.live i{width:7px;height:7px;border-radius:50%;background:#f04452;animation:bl 1.6s infinite}@keyframes bl{50%{opacity:.25}}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:10px}.who span{display:flex;align-items:center;gap:5px;font-size:14px;color:var(--sub)}.who span i{width:9px;height:9px;border-radius:50%}.who b{font-size:17px;white-space:nowrap}.tm{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.con p{color:var(--sub);font-size:15px;margin-top:4px}
+#cal{padding-top:12px}
+.st{display:flex;justify-content:space-between;gap:8px;width:100%;padding:9px 0;border-radius:10px}.st+.st{border-top:1px solid #e3e7eb}.st b{font-size:15px;display:block;line-height:1.4}.st small{display:block;font-size:13px;color:var(--sub)}.st em{font-style:normal;color:#1b64da;font-size:13px;margin-left:5px}.st>span:last-child{text-align:right;flex:none}
+.inf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px;margin-top:14px}.inf span{display:block;font-size:13px;color:var(--mut)}.inf b{font-size:16px;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:#fff;font-weight:600;font-size:15px;color:var(--sub)}.chip[aria-pressed=true]{background:var(--tx);color:#fff}
+.cnt{font-size:22px;color:#1b64da}#qb .seg{margin:12px 0 14px}.grp.or{background:#f4f8ff;border-radius:20px;padding:6px;margin:0 -6px}.cd{display:flex;align-items:center;background:var(--soft);border-radius:16px}.or .cd{background:#fff}
+.cb{flex:1;display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 0 8px 12px;font-size:15px;line-height:1.4}.cb i{flex:none;width:24px;height:24px;border-radius:8px;background:#fff;color:#1b64da;font:700 13px/24px Pretendard,sans-serif;text-align:center}.or .cb i{background:#e8f3ff}.cb span{flex:1;color:var(--sub)}.cb span b,.say b{color:var(--tx)}.cb em,.say em{font-style:normal;font-weight:700;color:var(--up)}.cb small{flex:none;font-size:14px;color:var(--mut)}
+.cx{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--mut)}.cx svg{width:17px}.jn{display:block;margin:2px auto;min-height:36px;padding:0 16px;border-radius:18px;font-size:14px;font-weight:700;color:#1b64da}.jn:active{background:#e8f3ff}
+.add{width:100%;min-height:52px;margin-top:12px;border-radius:16px;background:#e8f3ff;color:#1b64da;font-weight:700;text-align:center}.add:disabled{opacity:.4}.two{display:flex;gap:8px;margin-top:10px}.two button{flex:1;min-height:48px;border-radius:16px;background:var(--soft);color:var(--sub);font-weight:700;text-align:center}.nil{padding:18px 0 6px;color:var(--mut);font-size:15px}
+.cat{display:flex;flex-wrap:wrap;gap:8px}.cat button{min-height:44px;padding:4px 14px;border-radius:14px;background:var(--soft);font-weight:600;font-size:15px}.cat small{display:block;font-size:13px;font-weight:500;color:var(--mut);line-height:1.2}.cat button[aria-pressed=true]{background:var(--blue);color:#fff}
+input{font:16px Pretendard,sans-serif;color:var(--tx)}#qf,#qnm{width:100%;height:50px;margin-top:12px;border:0;border-radius:16px;background:var(--soft);padding:0 16px}#sheet:focus{outline:0}input:focus-visible{outline:2px solid var(--blue)}
+.say{margin:8px 0 6px;padding:14px 16px;border-radius:16px;background:#f4f8ff;color:var(--sub)}.say small{float:right;font-size:16px;font-weight:700;color:#1b64da}
+.stp{display:flex;align-items:center;gap:8px;padding:8px 0}.stp label,.stp .lb{flex:1;font-weight:600}.stp>button:not(.sw){flex:none;width:46px;height:46px;border-radius:15px;background:var(--soft);font-size:22px;text-align:center;color:var(--sub)}.stp>span:not(.lb){flex:none;display:flex;align-items:center;gap:3px;font-size:15px;color:var(--sub)}.stp input{width:78px;height:46px;border:0;border-radius:12px;background:var(--soft);text-align:center;font-weight:700}
+.sw{flex:none;width:54px;height:44px;display:flex;align-items:center}.sw i{position:relative;width:54px;height:32px;border-radius:16px;background:#c9d0d8;transition:background .2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .34s var(--spring)}.sw[aria-checked=true] i{background:var(--blue)}.sw[aria-checked=true] i::after{transform:translateX(22px)}
+#toast{position:fixed;z-index:6;left:50%;bottom:calc(94px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;gap:14px;align-items:center;min-height:48px;padding:0 18px;border-radius:24px;background:#333d4b;color:#fff;font-size:15px;white-space:nowrap;transition:.3s var(--ease)}#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#toast button{min-height:44px;font-weight:700;color:#90c2ff}
+@media(max-width:350px){.box{padding:18px 16px}.go{padding:0 9px;font-size:14px}.hd h1{font-size:22px}.ix i{display:none}.map button,.map p{padding:0 5px}.map button{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,::backdrop{animation:none!important;transition:none!important}}
+.nil b{display:block;color:var(--sub)}.cal button b,.map button b:first-child,.gr b{overflow:hidden;text-overflow:ellipsis}.cal button b{padding:0 3px}
+.lg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;font-weight:600;color:var(--mut);margin-top:6px}
+.srcs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.srcs a{color:#1b64da;background:#e8f3ff;text-decoration:none;font-weight:600;font-size:14px;padding:10px 13px;border-radius:12px}
+.txt{font-size:15px;color:var(--sub)}.txt+.txt{margin-top:6px}ul.why2{margin:0;padding-left:18px;font-size:15px;color:var(--sub);display:grid;gap:6px}
+select{width:100%;height:50px;border:0;border-radius:16px;background:var(--soft);padding:0 14px;font:600 16px Pretendard,sans-serif;color:var(--tx)}
+.err{background:#fff0f1;color:#d22030;border-radius:16px;padding:12px 16px;font-size:14px;margin-bottom:12px}
+.find{position:relative;margin-bottom:14px}.find input{width:100%;height:50px;border:0;border-radius:18px;background:#fff;padding:0 18px}.find div{background:#fff;border-radius:18px;margin-top:6px;padding:4px 18px}.find div:empty{display:none}
 </style></head><body>
-<header><h1 id="ttl">노려볼 자리</h1><div class="meta" id="meta">불러오는 중…</div><div class="chips" id="chips"></div></header>
-<main id="main"></main>
-<nav><button id="t1" class="on" onclick="tab('sig')">추천</button><button id="t4" onclick="tab('edu')">학습</button><button id="t2" onclick="tab('con')">개념</button><button id="t3" onclick="tab('rules')">조건</button></nav>
+<div class="wrap">
+ <section id="s0"><div class="hd"><h1>오늘의 시장</h1></div><div id="v0"></div></section>
+ <section id="s1"><div class="hd"><h1>매매</h1></div><div class="seg" id="tm" role="group" aria-label="매매 종류"><i></i><button data-v="0">종가베팅</button><button data-v="1">단타</button><button data-v="2">단기스윙</button></div><div id="v1"></div><div id="v2" hidden></div><div id="v3" hidden></div></section>
+ <section id="s2"></section>
+ <section id="s3"><div class="hd"><h1>검색식</h1></div><p class="nil">불러오는 중이에요.</p></section>
+</div>
+<nav aria-label="하단 메뉴"><div id="pill"></div></nav>
+<div id="toast" role="status"></div>
+<dialog id="dlg" aria-label="자세히 보기"><div class="grab"></div><div class="sheet" id="sheet" tabindex="-1" autofocus></div><button class="close press" id="close">닫기</button></dialog>
+<script src="/study.js"></script>
 <script>
-const CONCEPTS=[
-{g:'기본 철학',ch:'초절정매집차트',items:[
-['차트 3요소','차트는 캔들, 이평선, 거래량만 봐요. 보조지표는 안 써요. "보조지표 차트는 공짜로 줘도 갖다 버려."','yV-BbuSMndg'],
-['주포 (세력)','주가를 움직이는 큰손. 바닥에서 모으고(매집) 올려서 팔아요. 모든 개념은 "주포가 지금 모으는 중인가, 파는 중인가"를 읽는 거예요.','yV-BbuSMndg'],
-['역배열에서 매집','240일선 아래로 크게 빠진 구간이 주포가 싸게 모을 수 있는 유일한 기회. 정배열은 트레이딩 구간이에요.','yV-BbuSMndg'],
-['종가 기준','이평선 이탈은 장중이 아니라 종가로 판단해요.','9RWdo2lgEPM']]},
-{g:'이평선',ch:'초절정매집차트',items:[
-['5일선','45~60도로 가파르게 오르는 급등주의 생명선.','DikOJzgf9qY'],
-['10일선','완만한 급등주의 지지선. 장중 5일선은 깨져도 진짜 급등주는 10일선을 지켜요.','VL5HBl2B9Sg'],
-['20일선','중심선. 시총 1조 이상 큰 종목의 눌림 기준이고, 하락할 땐 저항선이 돼요.','83XUhcB5eBw'],
-['240일선','1년 평균. 매집과 돌파의 핵심이고, 후발주는 여기서 막혀요.','UcMTmeIIA-I'],
-['480일선','2년 평균. 240일선과 모여 있다가 같이 뚫는지를 봐요.','UcMTmeIIA-I'],
-['훑기','240·480일선을 역망치 위꼬리로 여러 번(예 4번) 훑으면서 매물을 정리하는 것.','FTB7JCTdd0k'],
-['기간조정 + 가격조정','오래 옆으로 가고 위아래로 흔들어야 개미 물량이 빠져요.','qR_5P3kG38A']]},
-{g:'매집 찾기',ch:'초절정매집차트',items:[
-['매집차트','세력(주포)이 오랫동안 조용히 물량을 모은 흔적이 보이는 차트. 3~6개월 이상, 길수록 좋고 5개월 이상을 선호해요.','9mIK2FpOS68'],
-['조주의 단계','세력이 거래량 없이 바닥에서 물량을 모으는 단계. 240일선 아래에서 옆으로 기는 모습(역배열)이에요.','yV-BbuSMndg'],
-['쌍바닥','바닥이 두 번 나오는데 오른쪽 저점이 왼쪽 저점보다 높아야 좋은 매집이에요.','9mIK2FpOS68'],
-['매집봉','신저가 이후 처음 나온 대량 거래 캔들(역망치·양봉). 없으면 매집 종목에서 제외해요.','g1gs9v5O3Cc'],
-['강매집','대주주 지분 약 50% 이상, 총 주식 1천만 주 미만, 꼬리 많은 차트, 6~7개월 이상 횡보, 부채비율 200% 이하인 종목.','VhN-sSmJnb4'],
-['싹쓸이 매집 (품절주)','대주주 약 80%, 하루 거래가 몇 주~몇십 주뿐인 흑자 회사. 물량이 말라서 조금만 사도 튀어요.','d2lVGvnAEKs'],
-['계단식 거래량','거래량이 단계적으로 커지면서 종가도 계속 높아지는 모습. 세력이 들어오는 신호예요.','TCYErJ1R_-k'],
-['의미 있는 거래량','평소 3만~6만 주이던 게 120만 주 이상(20~40배)으로 터져야 의미가 있어요. 10배 하루짜리는 의미 없다고 봐요.','qR_5P3kG38A'],
-['240·480일선','매집 판단의 핵심 이평선. 두 선이 모여 있을 때 한 번에 뚫어야 하고, 벌어진 상태에서 한 번에 뚫으면 실패(장대음봉)가 많아요.','rcjYU5UD7vM'],
-['주봉 240주선','주봉 240주선을 돌파하면 대시세가 나와요. 그 위에서 역망치가 계속 나오면 승부 자리.','UcMTmeIIA-I']]},
-{g:'캔들 용어',ch:'초절정매집차트',items:[
-['역망치','위꼬리가 긴 캔들. 바닥이나 240·480일선에서 3~4번 위를 훑으면 매집 신호. 양-음-양 3일을 합치면 역망치 1개로 봐요.','yV-BbuSMndg'],
-['음봉 역망치','갭 상승 뒤 밀려서 위꼬리가 생긴 음봉.','g7JrPh2bT10'],
-['W 역망치','역망치가 두 개 연속으로 나오는 것 (최대 거래량 동반).','g7JrPh2bT10'],
-['구라음봉','일봉은 음봉인데 3분·1분봉으로 쪼개 보면 사는 거래량이 더 많은 캔들. 다음날 시가가 밀릴 때 매수 자리.','g7JrPh2bT10'],
-['풍차','거래량이 크고 위아래 꼬리가 긴 캔들(하루 진폭 20~40%). 저점 풍차는 매집, 고점 쌍풍차는 끝.','VL5HBl2B9Sg'],
-['조폭 캔들','전날 캔들을 통째로 감싸는 대량 거래 양봉.','83XUhcB5eBw'],
-['핵탄두','상한가 → 큰 음봉 → 다시 상한가. 음봉 때 던진 물량을 다 받아서 올린 거라 세력이 확실한 패턴.','ikcEuJbBJoU'],
-['고수 패턴','위꼬리 음봉 다음날 갭 띄우고 밀렸는데 거래량이 오히려 줄어든 것. 물량이 안 나왔다는 뜻이라 다음 5일선 터치가 매수 자리.','9RWdo2lgEPM']]},
-{g:'급등주 타법',ch:'초절정매집차트',items:[
-['5일선 급등주','5일선이 45~60도로 가파르게 오르는 종목. 5일선 가격에 지정가로 사고, 종가가 5일선 밑이면 그날 종가에 정리 (장중 이탈은 무시).','DikOJzgf9qY'],
-['10일선 급등주','상승 각도가 완만하거나 첫 지지가 10일선인 종목. 10일선 근처에서 사고, 종가가 10일선 밑이면 다음날 아침 매도.','uPhb1wZYJQg'],
-['10일선 타법 (대장주)','대장주는 10일선에서 잡는다. 이격이 크게 벌어지면 50% 팔고 5·10일선에서 다시 사요.','TCYErJ1R_-k'],
-['밀고 가기','급등 시 50%(당일 +18~20%면 70%) 팔고 나머지는 이평선 기준으로 들고 가요. 2~5%만 먹고 팔기를 반복하지 마라.','83XUhcB5eBw'],
-['양봉타법 / 334','시간외에서 관리된 종목이 다음날 시가 +4~8%면 시가 30% → -3~4%에서 30% → 돌파 시 40%로 나눠 사요. +12% 넘게 시작하면 패스.','frSkZwuCD1c'],
-['음봉타법','테마가 같이 빠질 때 주포가 살아 있으면 5일선·10일선 부근 지정가나 장 초반 음봉에서 사요.','frSkZwuCD1c'],
-['물타기','2~4% 조금 빠질 때 조금씩 물타기는 금지. 크게 빠질 때(예 -20%) 크게 해야 단가가 내려가요.','uPhb1wZYJQg']]},
-{g:'시간외 단일가',ch:'초절정매집차트',items:[
-['시간외 상한가','다음날 하락 확률 "99%". 다만 다음날 시가가 +6~8%면 매수 가능, +13~15%면 금지.','-zFSYliTfro'],
-['좋은 시간외','10분마다 3천~9천 주씩 일정하게 체결되다가 18시 동시호가에 큰 수량. 또는 빠질수록 거래량이 줄어드는 모습.','0YEUQcqzICg'],
-['나쁜 시간외','17시까지 상한가였다가 +6%대로 밀림. 장중 뉴스엔 반응 없다가 시간외에서만 오름. 시간외 거래량 폭발은 "내일 음봉".','rcjYU5UD7vM'],
-['주포 살아있음','호가에 1천~2천 주씩 걸어두고 바로 위 호가는 비워두는 등 주포가 종가와 호가를 관리하는 상태.','g1gs9v5O3Cc'],
-['새벽 루틴','새벽 뉴스 → 시간외 체크 → 8:30~8:50 장전 동시호가에서 물량 빼는지 확인.','0YEUQcqzICg'],
-['분봉 쪼개기','30분봉으로 매집 구간을 찾고, 3분·1분봉으로 매수 막대를 확인해요.','g7JrPh2bT10']]},
-{g:'매도·손절',ch:'초절정매집차트',items:[
-['목표가','매집 평균가(또는 바닥 최저가)의 2배. 잘 된 매집은 3~4배.','qR_5P3kG38A'],
-['매집 평균가','30분봉 대량 거래 구간의 위쪽 1/3 지점, 또는 최대 거래량이 터진 가격대.','g7JrPh2bT10'],
-['진폭파동','240일선과 최저점의 간격만큼 240일선 위로 올라가요. 1차 목표 = 240일선 + (240일선 - 최저가). 240일선이 무너지면 청산.','5AOpHID-p6w'],
-['20일선 되돌림 파동','20일선이 저항이 돼서 반등마다 막히며 계단식으로 내려가는 것. 이러면 손절하고 강한 종목으로 갈아타요.','5AOpHID-p6w'],
-['장대음봉','고점에서 몸통이 긴 음봉이 나오면 즉시 매도.','9o02mC-MQe4'],
-['양아치 캔들','고점에서 전날 양봉을 음봉이 완전히 감싸는 것 (하락 장악형). 즉시 매도.','9o02mC-MQe4'],
-['똥침','고점에서 상한가·갭 뒤 위꼬리가 길게 밀린 캔들. 즉시 매도. 단, 매집 구간 똥침은 다음날 종가를 올리면 괜찮아요.','9o02mC-MQe4'],
-['음봉 2개','5일선 타법 종목이 5일선 위에서 음봉 2개가 나오면 무조건 매도.','9o02mC-MQe4'],
-['쌍봉 · 3봉','고점이 2~3번 비슷하게 나오면 세력이 빠져나가는 자리. 진짜 세력은 쌍봉을 만들고 나가요.','uPhb1wZYJQg'],
-['240일선 충돌','후발주나 매집 없는 종목이 240일선에 닿으면 매도.','TCYErJ1R_-k'],
-['점상 풀림','상한가가 여러 번(예 5번) 풀리면 다음 풀림에 무조건 정리.','-zFSYliTfro'],
-['손절 %','영상에는 고정 % 손절이 없어요. 전부 이평선과 캔들 기준이에요.','']]},
-{g:'주마카세 핵심',ch:'주마카세',items:[
-['양음양음','5일선 타면서 양봉·음봉이 번갈아 나오면 양봉에서 들어온 거래를 음봉에서 소화하며 한 단계씩 가격을 높이는 중. 다음 봉에서 반드시 힘을 보여줘야 해요(결전의 날).','1KmKRYnu0Fo'],
-['당일 매수 자리','5일선 살짝 이탈하는 척하다 바로 회복할 때, 밑꼬리 달고 양전할 때. 분봉은 오른쪽 바닥이 더 높은 쌍바닥이 좋아요.','1KmKRYnu0Fo'],
-['벽돌 쌓기','갭을 예쁘게 메워주며 빈 공간 없이 쌓아야 다음 벽돌도 쌓을 수 있어요. 5일선 터치 후 거래 터지며 급등.','1KmKRYnu0Fo'],
-['앞 거래 구간 소화','앞에서 거래 터졌던 구간을 더 작은 거래로 소화하면 그 거래들이 매집으로 작용했을 수 있어요.','1KmKRYnu0Fo'],
-['20일선 세 번째 도전','두 번 막혀도 저점 지키고 5일선 타며 이평선이 수렴하면 세 번째가 결전. 돌파하면 탄력, 실패하고 흐르면 관심 제외.','1KmKRYnu0Fo'],
-['키 맞추기·순환매','많이 오른 대형주가 쉴 때 덜 오른 종목·테마로 수급이 분산돼요. 재료 좋고 트렌드 맞는데 그동안 안 오른 종목은 한번 움직이면 탄력이 강해요.','1KmKRYnu0Fo'],
-['유동주식 대비 거래','거래가 많아 보여도 유동주식수 대비 작으면 아직 몸풀기. 더 시원하게 터지는지 봐요.','1KmKRYnu0Fo'],
-['대표주가 테마를 연다','대형 대표주(예: 바이오 대표)가 바닥권 거래와 함께 움직이면 테마 전체로 수급이 돌 수 있는 신호. 중소형으로 확산되는지 확인.','1KmKRYnu0Fo'],
-['전저점 지키고 5일선 턴','지수 하락에도 전저점을 안 깨고, 5일선을 턴시키며 캔들이 이평선 위로 올라타면 지수보다 강한 종목. 이걸 확인하고 관점을 잡아요.','o1bGyFveaMQ'],
-['갭 뜬 뒤 5분선 조정','20% 이상 갭 출발 후 살짝 조정, 분봉 5분선 조정 받고 바로 상한가까지 가는 패턴이 자주 나와요.','o1bGyFveaMQ'],
-['작은 거래로 매물대 돌파','앞 거래보다 작은 거래로 매물대를 이겨내고 상한가를 하루 종일 지키면 다음날도 추가 상승 기대.','o1bGyFveaMQ'],
-['상한가 다음날 의지 확인','상한가 다음날 위에서 놀며 지지 후 거래 붙으면 바로 상승 의지, 밑으로 흐르며 음전하면 의지 없음. 살짝 빠졌다 바로 회복은 괜찮아요.','o1bGyFveaMQ'],
-['반드시 떠야 할 자리','상한가 후 며칠 고점 높이며 5일선 타면 "이제 진짜 거래 터지며 떠야 할 타이밍". 못 뜨고 추세 이탈하면 5일선 이탈 시 미련 없이 버려요.','o1bGyFveaMQ'],
-['거래 적은 종목 거르기','하루 거래 몇만 주, 거래대금 부족한 종목은 차트가 예뻐도 지지·저항 무시하고 제멋대로 움직여요. 테마에 돈이 들어오고 충분한 거래가 붙는 종목만.','o1bGyFveaMQ'],
-['신규 상장주','가격 데이터가 부족해 한번 가면 많이 가지만, 빠지면 끝없이 빠져요. 예상과 다르면 바로 대응.','o1bGyFveaMQ'],
-['털기 확인','바닥에서 머물다 직전 음봉 고점을 돌파하면 그 아래 구간이 트리거·털기였던 게 확인돼요.','o1bGyFveaMQ'],
-['상한가 모아두기','상한가 종목은 매일 모아두고(상한가 법칙), 상한가 들어갔다 이탈한 종목도 따로(준상한가 법칙). 거래 너무 없거나 시총 너무 작으면 지워요.','X36Hi0jr6vs'],
-['상한가 후 거래 급감','급락장에도 상한가를 끝까지 지킨 종목이 다음날 거래 급감하며 주가를 지키면 조정. 다시 거래 급증하면 2차 상승.','X36Hi0jr6vs'],
-['음봉 3일 소화 양봉','여러 날 음봉을 단 하루 강한 양봉으로 소화하면 응축된 힘이 터진 트리거. 그 양봉 절반 이상을 힘없이 반납하지 않으면 상방 열어둬요.','X36Hi0jr6vs'],
-['매물 공백','짧은 기간 급하게 빠지면 위에 매물이 충분히 안 쌓여서, 반등이 시작되면 생각보다 빠르고 강하게 올라와요.','X36Hi0jr6vs'],
-['관심종목 정리 이유','내일 오를 종목 맞히려는 게 아니라, 장중에 아무 종목이나 뇌동매매하지 않고 미리 만든 시나리오 안에서 움직이려고. 조건 안 맞으면 안 하는 것도 대응.','X36Hi0jr6vs'],
-['하락 막는 양봉','이평선 이탈 음봉 다음날 그 음봉 몸통을 소화하는 양봉이 나오면 하락을 막은 것. 다시 흘러내리면 의미 없음.','X36Hi0jr6vs'],
-['60·120일선 돌파 후 지지','저점 진입을 못 했다면 급등 때 따라가지 말고, 눌림에서 돌파한 가격대(60·120일선)가 지지대로 바뀌는지 확인 후 노려요.','LtZv7ygWMCU'],
-['고점 긴 윗꼬리 반복','고점에서 올렸다 뺐다 하며 긴 윗꼬리가 반복되면 물량 터는 중. 매도 신호예요. 그 뒤엔 개미만 남아 질질 흘러요.','LtZv7ygWMCU'],
-['기대감 vs 재료 소멸','주가는 뉴스 확정 전 기대감 단계에서 먼저 움직여요. 일정(회동·발표) 당일 구체적 결과가 없으면 재료 소멸로 빠질 수 있어요. 시나리오 3개(구체적 결과 / 좋은 말만 / 사전 차트 훼손)를 미리 준비.','LtZv7ygWMCU'],
-['진입 자리별 전략','저점에서 잡은 사람은 추세 따라 끌고 가고, 높은 자리 신규 진입자는 더 빠르게 대응. 어디서 샀느냐에 따라 시나리오가 달라요.','LtZv7ygWMCU'],
-['5일선 타는 종목','5일선 타는 종목은 급등 아니면 급락. 5일선에 붙으면 사고, 5일선에서 멀어지면 팔아요.','IFTI_ucMPis'],
-['저점 높이는 박스권','박스권에서 거래가 붙으며 저점을 계속 높이면 이평선이 자연스럽게 수렴해요. 지지 후 상승턴 + 거래 조금씩 증가 = 관심 시작.','IFTI_ucMPis'],
-['저항이 지지로','어제 저항이던 60일선을 오늘 지지하고 올라오면 강한 자리예요.','IFTI_ucMPis'],
-['욕심 버리기','시총 큰 종목이 상한가급 다음날 또 +20%면 2연상을 기대하기보다 고점 대량 거래·매물대에서 챙겨요. 분봉 이평선 밑으로 캔들이 들어가면 최소 분할 매도.','IFTI_ucMPis'],
-['테마 대장 하락 전환','같이 움직인 종목 중 대장이 꺾이면 덩달이는 더 많이 빠져요. 내 종목 하나만 보지 말고 같은 테마를 같이 보세요.','IFTI_ucMPis'],
-['바닥 첫 급등 후 조용한 조정','충분히 빠진 종목에 없던 거래가 들어오며 첫 급등(+20%) → 조정에서 거래량 크게 줄이고 저점 안 낮추고 이평선 이격 해소 → 거래만 오면 뜰 자리.','pk4EBxyT3so'],
-['조정 중 거래량','하락하며 거래가 계속 터지면 고점 물량 이탈 의심. 거래 줄이며 주가 유지하면 다시 볼 수 있어요.','pk4EBxyT3so'],
-['보합·하락 법칙','강상 다음날은 갭 뜨고 시작하는 게 정상인데, 갭이 작거나 마이너스 출발이면 분봉 지지 확인 후 한 번 더 볼 만해요.','pk4EBxyT3so'],
-['좋은 자리 없으면 쉬기','관심종목이 많다고 다 매매할 필요 없어요. 좋은 자리가 안 나오면 넘어가는 것도 좋은 대응.','pk4EBxyT3so'],
-['강했던 대장주의 반등','연속 상한가 대장주는 한 번에 다 팔 수 없어서, 충분히 빠진 뒤 지지하면 최소 한 번은 강한 반등을 줘요. 아무 급락주가 아니라 테마 중심·대장·거래 활발·재료 살아 있는 종목만.','fwBV_2p1V3c'],
-['20일선 이탈 후 재지지','다들 20일선 기준으로 손절하니까, 20일선을 한 번 이탈했다가 다시 지지하는 게 오히려 더 좋아요(털고 가기).','fwBV_2p1V3c'],
-['급등 말고 쉬는 자리','변동성 큰 장에선 급등주를 따라가지 말고 강했던 종목이 쉬어가는 자리를 기다려요. 엘리베이터도 중간에 멈춰요.','fwBV_2p1V3c'],
-['음봉→양봉 막기→넘어서기','지수 급락일 음봉 → 다음날 양봉으로 막고 → 양봉이 음봉을 넘어서면 지수보다 강한 종목. 거래가 아직 안 터졌다면 자리만 만들어 놓은 상태, 거래 오면 급등.','MhUTDZ0W5Ds'],
-['주봉으로 사이클 보기','1단 급락 후 횡보, 2단 급락 후 횡보가 나왔고 바닥에서 고점 때보다 더 큰 거래가 터지면 매집 흔적. 고점 넘기고 조정, 거래 줄며 돌파 = 준비 중.','MhUTDZ0W5Ds'],
-['삼각산(에너지 저장소)','횡보 구간에서 나오는 대량 거래 양봉. 한 번보다 두 번, 세 번이면 더 좋아요. 앞에 삼각산이 있으면 상승이 더 강해요.','fhK8N8XC4OA'],
-['적삼병 후 도지','3일 연속 양봉(적삼병) 뒤 거래 급감 도지 = 하루 종일 가격 유지 = 주포 관리 중. 과열 식히고 5일선 갭 메움. 다음날 거래 터지면 급등, 안 터지면 하루 더 조정.','fhK8N8XC4OA'],
-['털기 구간','상승 전에 지수 급락 등으로 마지막 털기(최저가 장대음봉)가 나온 종목이 더 강하게 올라요.','fhK8N8XC4OA'],
-['재료는 차트가 준비되면 나온다','주포는 재료를 갖고 있다가 상승에 써요. 답은 차트에서 찾으세요.','fhK8N8XC4OA'],
-['장대양봉 후 거래 급감 조정','계절 테마는 매집하며 올리는 테마라 급하게 올리고 내려요. 장대양봉 뒤 거래량 급감하며 조정 → 5일선 근처 지지 = 매수 신호.','ASsrg7Xk1C0'],
-['갭상승의 위험','갭이 크게 뜨면 시가 지지 못 할 때 음봉 마감이 많아요. 갭을 메워주고 올라가는 게 더 안정적.','ASsrg7Xk1C0'],
-['대장 교체','덩달이가 장 초반부터 대장 상승률을 뛰어넘어 상한가 가면 대장 교체. 과거 대장이 오늘도 대장은 아니에요. 경험은 후보를 압축하고, 차트는 오늘의 대장을 확인해요.','ASsrg7Xk1C0'],
-['상승 1·2·3파와 매도','분봉 조정 뒤 다시 거래 붙으며 고점 넘기면 2파. 거래 안 붙고 고점 낮아지면 무조건 매도. 경사가 완만·평평해지고 캔들이 이평선 밑으로 들어가면 매도 대기.','ASsrg7Xk1C0'],
-['장기선 저항 이틀 테스트','60·120일선 아래서 이틀 연속 돌파 시도하며 매물 확인 → 매물 안 나오면 테마 분위기 좋을 때 끌어올려요.','ASsrg7Xk1C0'],
-['하락 출발 후 밑꼬리 양전','강한 종목이 하락 출발 → 지켜야 할 자리 지지 → 밑꼬리 달고 시가 회복 → 양전. 시장이 약할 때는 처음부터 빨간불인 종목보다 이런 종목이 더 좋은 기회를 줘요. 저점 깨면 손절, 안 깨면 홀딩.','vLfD50_sLU8'],
-['대장·부대장·덩달이','같은 테마는 순서가 정해져 있어요(예: 사료주는 미래생명자원이 선두). 대장이 상한가를 잡아주면 부대장·후발주에서도 기회. 대장이 무너지면 덩달이는 훨씬 빠르게 밀려요.','vLfD50_sLU8'],
-['헤지 테마','지정학 리스크 같은 재료가 우선인 테마(사료주 등). 차트를 무시하진 않지만, 미리 매집하기보다 올리면서·내리면서 매집하는 경우가 많아요.','vLfD50_sLU8'],
-['연속 상한가와 확산','상한가 한 번은 개별 재료로 끝날 수 있지만, 2연속 상한가가 나오면 같은 테마 후속주까지 수급이 퍼져요.','vLfD50_sLU8'],
-['120일선 세 번째 도전','역배열 종목이 120일선 저항을 두 번 받고 세 번째 도전하면 뚫든 막히든 결정이 나요. 뚫으면 급등(삼성공조 예시).','vLfD50_sLU8'],
-['시장보다 강한 종목','많이 오른 종목을 뒤늦게 따라가는 게 아니라, 시장이 빠질 때도 지켜야 할 자리를 지키고 재료와 거래가 살아 있는 종목.','vLfD50_sLU8'],
-['지수 바닥 전 전략','지수 바닥이 확인되기 전까지는 지수보다 강한 테마 종목에서 트레이딩 관점으로 수익을 확실히 챙겨요. 바닥은 만들어도 바로 스트레이트로 오르긴 어려워요.','vLfD50_sLU8'],
-['손실은 짧게','들어가기 전에 리스크 관리 시나리오를 미리 정해두고 실행하면, 변동성 큰 장에서도 손실은 짧게 수익은 길게 가져갈 수 있어요.','vLfD50_sLU8'],
-['저점 역망치','충분히 빠지고 바닥에서 횡보하던 종목에 거래량과 함께 나온 위꼬리 긴 캔들. 처음으로 강한 매수세가 들어온 흔적, "잠자던 주식이 깨어나는 신호". 매수 신호가 아니라 관심종목에 넣는 첫 신호예요.','X4yjAb7isXA'],
-['역망치 4가지 조건','① 위치: 충분한 가격조정 + 기간조정(바닥 횡보). 고점이나 하락 중에 나온 건 제외 ② 거래량: 평소보다 확실한 대량 ③ 다음 캔들: 역망치 저점을 지키고 몸통 부근 유지, 고점 재돌파 ④ 시장보다 강함: 시장이 빠져도 저점을 지킴.','X4yjAb7isXA'],
-['역망치 뒤 가장 좋은 흐름','역망치 저점을 지키면서 거래가 줄며 며칠 쉬어 갭을 메우고, 5일선·20일선 수렴 자리에서 밑꼬리 달고 더 큰 거래로 급등.','X4yjAb7isXA'],
-['역망치 실패','대량 거래 후 다시 역망치 저점을 이탈하면 의미 없어요. 대량 거래 뒤에도 어느 정도 거래가 유지되는 게 좋아요.','X4yjAb7isXA'],
-['종가치기','하루 종일 상한가를 잡다가 장 막판 순식간에 20% 이상 빠지는 경우, 그 급락 구간을 지켜주면 종가 매수 대상이 돼요.','X4yjAb7isXA'],
-['대장 vs 덩달이','같은 테마에서도 대장주는 버티고, 덩달이는 테마가 힘을 못 쓰면 힘없이 빠져요 (미래생명자원 vs 고려산업).','X4yjAb7isXA'],
-['저시총 종목','시총 200억대 종목은 차트 공부용. 끌고 갈 종목은 아니고, 단타 자리는 소액으로만.','X4yjAb7isXA'],
-['판단 순서','시장 → 테마 → 종목 순서로 봐요. 시장이 버텨주거나 반등할 때 확률이 높고, 그 안에서 강한 테마, 그 안에서 시장보다 강한 종목을 찾아요.','eXzCkQch2Io'],
-['테마의 힘','종목 하나만 오르는 것보다 테마로 같이 오르는 게 좋아요. 테마에서 상한가까지 나오면 금상첨화.','eXzCkQch2Io'],
-['샛별형','충분히 빠진 바닥권에서 ① 큰 음봉(매도 우위) ② 단봉·도지(하락 방어, 양단봉이면 더 좋음) ③ 강한 양봉(음봉 몸통 절반 이상 회복). 고점에서 나온 비슷한 모양은 의미 없어요.','eXzCkQch2Io'],
-['석별형','샛별형을 뒤집은 모양. 고점에서 나오면 매도 신호.','eXzCkQch2Io'],
-['샛별형 매수법','① 둘째날 저점을 지켜주는 걸 보고 셋째날 미리 들어가기(경험 필요) ② 셋째날 양봉이 장대양봉이 아니면 완성 확인 후 지지·저항선 보고 판단. 거래까지 늘면 확률 ↑. 초보는 늦더라도 확인하고 들어가요.','eXzCkQch2Io'],
-['샛별형 손절','하락을 막아준 둘째날 저점 이탈, 또는 밑꼬리 달고 양전해서 샀는데 다시 시가 이탈하며 음전할 때. 대응 후 다시 예상대로 가면 또 사면 돼요.','eXzCkQch2Io'],
-['지수 반등 거래량','지수 반등에 충분한 거래량(직전 상승 때 거래량에 버금가는)이 안 실리면 반등했다 다시 밀려요. 그럴 땐 바닥에서 옆으로 더 횡보가 필요해요.','eXzCkQch2Io'],
-['놀던 자리','과거에 조정받고 머물렀던 가격대(예 60일선)까지 다시 빠지면 손익비 측면에서 기회. 5일선·20일선이 수렴하는 자리에서 튀어 오르기도 해요.','eXzCkQch2Io'],
-['트릭 음봉','이평선을 깨고 내려왔지만 거래 들어온 저점은 지키고, 다음날 그 음봉을 한 번에 소화하면 그 음봉은 속임수였다는 증거.','eXzCkQch2Io'],
-['수익 챙기기','시간외에서 크게 오른 다음날 장 초반 급등형으로 오르면 일단 매도 후 대기. 지금 시장은 수익 기회를 줄 때 챙기는 게 좋아요.','eXzCkQch2Io'],
-['시장보다 강한 종목','지수가 20일선 지지하고 반등하는 자리에서, 20일선 위에 있는 종목이 시장보다 강한 종목. 20일선 조정도 안 오고 5일선 위에서 바로 뜨는 종목은 더 강해요. 20일선 밑에서 저항받는 종목은 약한 종목.','GideZqItZ7k'],
-['20일선 밑꼬리 지지','20일선에 밑꼬리를 정확히 달며 지지 시도 → 지지 성공 → 5일선에 올라타며 상승. 요즘 가장 많이 나오는 흐름.','GideZqItZ7k'],
-['5일선 밑꼬리','장중 조정 받다가 5일선에 정확하게 밑꼬리 달고 상승턴. 아직 거래가 안 터졌으면 "준비된 차트".','GideZqItZ7k'],
-['상승 조정 후 첫 대량 거래','20일선 지지 후 3거래일 상승 조정 → 5일선 밑꼬리 → 첫 대량 거래 급등. 2일 연속 상승이 나올 수 있는 자리.','GideZqItZ7k'],
-['대응 시나리오','5일선 부근에서 샀으면 들고 가고, 거래 터지며 추가 상승하면 수익 실현. 당일 저점 이탈이나 20일선 이탈이면 리스크 관리 후, 가격 회복할 때 다시 봐요.','GideZqItZ7k'],
-['종목과 사랑에 빠지지 마라','좋은 종목은 매일 나와요. 괜찮아 보인다고 무작정 들고 가지 말고, 특정 종목에 집착하지 마세요.','GideZqItZ7k'],
-['거래 덜 터짐 = 추세 유지','아직 큰 거래가 안 터졌으면 추세가 살아 있다고 봐요. 단기 급등이 나왔으면 수익은 챙겨가면서.','GideZqItZ7k'],
-['고점 윗꼬리','고점에서 윗꼬리 = 친절한 매도 신호. 그래도 20일선에서 다시 지지하고 올라타면 전고점 돌파 여부를 다시 봐요.','GideZqItZ7k'],
-['갭 메우기','갭 상승 뒤 갭을 메우면서 5일선과의 이격을 줄이고 지지하면, 다시 거래 터지며 고점 돌파 기대.','GideZqItZ7k'],
-['단기 급등 후 눌림','단기간 크게 오른(예 140%) 종목이 10일선 지지를 시도해도 반등으로만 봐요. 초보자는 무너지면 대응이 어려우니 기다리기.','GideZqItZ7k'],
-['덩달이','대장주가 갈 때 같이 움직이는 종목. 대장이 많이 오르면 덩달이가 앞으로 치고 나오기도 해요. 덩달이 움직임으로 대장주를 판단할 수도 있어요.','GideZqItZ7k'],
-['시장이 건드리는 쪽','대형·중형·소형주 구분에 집착하지 말고 시장이 건드리는 쪽을 봐요. 지금처럼 개별주가 강할 땐 동전주는 볼 필요 없어요.','GideZqItZ7k'],
-['기본 패턴','기간·가격 조정 → 횡보 → 털기 → 거래 터지며 이평선 돌파(5일선이 20일선 골든크로스) → 20일선까지 눌림 → 음봉 지지, 양봉 지지 → 다시 대량 거래로 급등.','FN8fhlOqezs'],
-['돌고래 패턴','상승 → 20일선 부근에서 숨 고르기 → 전고점 돌파하며 재상승.','FN8fhlOqezs'],
-['겹치기 캔들','많이 오른 종목은 추격하지 말고, 눌림 뒤 겹치기 캔들이 나올 때만 단타로.','FN8fhlOqezs'],
-['추세 판단','음봉 마감 2일 연속이면 꺾일 수 있어요. 다음날 5일선을 지지하며 올라서면 괜찮고, 다음 목표는 전고점 돌파.','FN8fhlOqezs'],
-['제외','시총 작고 거래 적은 점상은 상한가 법칙에서 제외. 추격 금지.','FN8fhlOqezs']]}
-];
-const ESC=x=>String(x).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
-let D=null,F='all',T='sig',CK='',CR=null;
-const won=n=>Math.round(n).toLocaleString('ko-KR');
-const pct=x=>(x>=0?'+':'')+(x*100).toFixed(2)+'%';
-const MAC={5:'#f5a623',10:'#00a86b',20:'#8e5cf7',60:'#6b7684',240:'#191f28',480:'#b0b8c1'};
-const MAT={5:'#17803d',20:'#1b2f7a',60:'#e8b64c',112:'#3b82f6',224:'#f29a9a',448:'#191f28'};   // 사용자의 토스 일봉 차트 색
-const MA5={5:'#17803d',20:'#1b2f7a',60:'#e8b64c'};   // 사용자의 토스 5분봉 차트 색
-function candles(ch){if(!ch||!ch.d||!ch.d.length)return'';const MC=ch.pal?MAT:ch.unit?MA5:MAC;const d=ch.d,n=d.length,W=330,H=150,VH=34,G=6,P=H-VH-G;
- let hi=-1/0,lo=1/0;d.forEach(r=>{hi=Math.max(hi,r[2]);lo=Math.min(lo,r[3])});for(const k in ch.ma)ch.ma[k].forEach(v=>{if(v!=null){hi=Math.max(hi,v);lo=Math.min(lo,v)}});(ch.lines||[]).forEach(([v])=>{hi=Math.max(hi,v);lo=Math.min(lo,v)});
- const y=v=>4+(hi-v)/((hi-lo)||1)*(P-8),bw=W/n,vm=Math.max(...d.map(r=>r[5]))||1;let g='';
- d.forEach((r,i)=>{const[,o,h,l,c,v]=r,x=i*bw+bw/2,up=c>=o,col=up?'#f04452':'#3182f6',t=y(Math.max(o,c)),bh=Math.max(1,Math.abs(y(o)-y(c)));
-  g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(h).toFixed(1)}" y2="${y(l).toFixed(1)}" stroke="${col}" stroke-width="1"/>`+
-  `<rect x="${(x-bw*0.36).toFixed(1)}" y="${t.toFixed(1)}" width="${(bw*0.72).toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}"/>`+
-  `<rect x="${(x-bw*0.36).toFixed(1)}" y="${(H-v/vm*VH).toFixed(1)}" width="${(bw*0.72).toFixed(1)}" height="${(v/vm*VH).toFixed(1)}" fill="${col}" opacity=".45"/>`});
- for(const k in ch.ma){const pts=ch.ma[k].map((v,i)=>v==null?null:`${(i*bw+bw/2).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(' ');if(pts)g+=`<polyline fill="none" stroke="${MC[k]||'#999'}" stroke-width="1.2" points="${pts}"/>`}
- (ch.lines||[]).forEach(([v,col])=>g+=`<line x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`);
- g+=`<line x1="0" x2="${W}" y1="${P+G/2}" y2="${P+G/2}" stroke="#e5e8eb"/>`;
- const lg=Object.keys(ch.ma).map(k=>`<span style="color:${MC[k]}">${k}${ch.unit||'일'}</span>`).join(' ');
- const mk=(ch.marks||[]).map(([i,v,t,d])=>`<i class="mk ${isNaN(t)?'buy':''}" style="left:${Math.min(95,Math.max(4,(i*bw+bw/2)/W*100)).toFixed(1)}%;top:calc(${(y(v)/H*100).toFixed(1)}% ${d==='up'?'- 12px':'+ 13px'})">${t}</i>`).join('');
- const sv=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg>`;
- return`<div class="cht">${mk?`<div class="plt">${sv}${mk}</div>`:sv}<div class="lg">${lg}<span>거래량</span></div></div>`}
-async function load(){try{const r=await fetch('/api/signals',{cache:'no-store'});D=await r.json();if(T!=='edu'&&!(T==='sig'&&(V==='wave'||V==='morn'))&&document.activeElement?.id!=='ckq')render()}catch(e){document.getElementById('meta').textContent='서버 연결 실패'}}
-function tab(t){T=t;scrollTo(0,0);[['sig','t1'],['con','t2'],['rules','t3'],['edu','t4']].forEach(([k,id])=>document.getElementById(id).classList.toggle('on',k===t));render()}
-function chips(){const tabs=D.tabs,S=D.signals,has=(s,ch)=>(s.channels||[s.channel]).includes(ch),rs=s=>s.rules||[s.rule];
- let h=`<button class="chip ${C==='all'?'on':''}" onclick="C='all';F='all';render()">전체 ${S.length}</button>`;
- for(const ch of['초절정매집차트','주마카세']){const n=S.filter(s=>has(s,ch)).length;h+=`<button class="chip ${C===ch?'on':''}" onclick="C='${ch}';F='all';render()">${ch} ${n}</button>`}
- if(C!=='all'){const cnt={};S.forEach(s=>rs(s).forEach(r=>cnt[r]=(cnt[r]||0)+1));h+='<div class="row2">';
-  h+=`<button class="chip sm ${F==='all'?'on':''}" onclick="F='all';render()">${C} 전체</button>`;
-  for(const[k,[nm,ch]]of Object.entries(tabs))if(ch===C&&cnt[k])h+=`<button class="chip sm ${F===k?'on':''}" onclick="F='${k}';render()">${nm} ${cnt[k]}</button>`;h+='</div>'}
- return h}
-function render(){const vw=T==='sig'&&V!=='list';document.body.classList.toggle('vw',vw);if(T==='edu')return eduRender();if(vw)return deckRender();if(!D)return;const m=document.getElementById('main'),c=document.getElementById('chips');
- document.getElementById('meta').textContent=(D.mock?'연습 데이터 · ':'')+(D.scanned_at?`${D.scanned_at.slice(11,16)} 스캔 · ${D.universe}종목 검사`:'첫 스캔 중…')+(D.price_at?` · 가격 ${D.price_at.slice(11,16)} 기준`:'')+(D.provisional?' · 장중 잠정, 종가에 바뀔 수 있어요':'');
- if(T==='sig'){document.getElementById('ttl').textContent='노려볼 자리';c.innerHTML=segs()+chips();
-  let L=D.signals.filter(s=>(C==='all'||(s.channels||[s.channel]).includes(C))&&(F==='all'||(s.rules||[s.rule]).includes(F)));let h='';
-  if(D.mock)h+='<div class="banner">토스 API 키를 넣기 전이라 가짜 종목으로 보여주는 중이에요.</div>';
-  if(D.error)h+=`<div class="banner err">${D.error}</div>`;
-  h+=ckView()+`<p class="note" style="margin-bottom:12px">타점이 지나기 전에 보는 자리예요. 이미 슈팅이 나온 종목은 뺐어요. 아직 확인된 게 아니니 손절 기준을 먼저 보세요.</p>`;
-  h+=L.length?L.map((s,i)=>card(s,D.signals.indexOf(s))).join(''):'<div class="empty">지금은 여기에 맞는 종목이 없어요.<br>없을 땐 쉬는 것도 매매예요.</div>';m.innerHTML=h}
- else if(T==='con'){document.getElementById('ttl').textContent='개념 정리';c.innerHTML=conChips();m.innerHTML=conView()}
- else{document.getElementById('ttl').textContent='조건';c.innerHTML='';m.innerHTML=rulesView()}}
-// 종목 하나를 최근 15일로 되감아 보기
-function ckView(){let r='';if(CR){if(CR.busy)r='<p class="note">확인하는 중…</p>';else if(!CR.found)r=`<p class="note">${CR.error?'지금은 조회가 안 돼요. 잠시 뒤 다시 해보세요.':CR.like.length?'혹시 이 종목인가요?':'그 이름의 종목을 못 찾았어요.'}</p><div class="src">${CR.like.map((n,i)=>`<button class="chip sm" style="background:var(--soft)" onclick="CK=CR.like[${i}];ckGo()">${ESC(n)}</button>`).join('')}</div>`;
- else{const L=CR.days.filter(d=>d.rules.length);r=`<div class="mh">${ESC(CR.name)} <small>최근 ${CR.days.length}일</small></div>${candles(CR.chart)}`+(L.length?`<div class="scn">${L.map(d=>`<div><b>${d.date.slice(5).replace('-','/')}</b><span><b class="${d.stage==='early'?'dn':'up'}">${d.stage==='early'?'노려볼 자리':'슈팅 나온 날'}</b> ${pct(d.change)}<br>${d.rules.map(k=>D.tabs[k][0]).join(', ')}</span></div>`).join('')}</div>`:'<p class="note">최근에는 걸린 조건이 없어요.</p>')}}
- return`<div class="card" style="padding:14px 16px"><form style="display:flex;gap:8px" onsubmit="event.preventDefault();ckGo()"><input id="ckq" aria-label="종목 이름" placeholder="종목 이름으로 확인" value="${ESC(CK)}" oninput="CK=this.value" style="flex:1;border:0;background:var(--soft);border-radius:12px;padding:0 14px;min-height:44px"><button class="chip on" style="border-radius:12px;min-height:44px">확인</button></form>${r}${CR&&!CR.busy?'<button class="back" onclick="CR=null;CK=\'\';render()">닫기</button>':''}</div>`}
-async function ckGo(){if(!CK.trim())return;document.activeElement?.blur();CR={busy:1};render();try{const r=await fetch('/api/check?q='+encodeURIComponent(CK.trim()));if(!r.ok)throw 0;CR=await r.json()}catch(e){CR={found:false,like:[],error:1}}render()}
-function card(s,i){const A=[s].concat(s.also||[]),n=A.length,src=[...new Set(A.flatMap(a=>a.sources||[]))],nr=A.reduce((k,a)=>k+a.reasons.length,0);
-return`<div class="card">${n>1?`<div class="conf">조건 ${n}개 겹침 · ${n>=3?'신뢰도 매우 높음':'신뢰도 높음'}</div>`:''}<div class="rec">${s.change>=.05?'<span class="up">점검 뒤 5% 넘게 올랐어요</span>':'노려볼 자리'} · ${A.map(a=>a.name).join(' + ')}</div><div class="row"><div><span class="nm">${s.stock}</span><span class="sym">${s.symbol}</span><br>${tags(s)}</div>
-<div><span class="px">${won(s.price)}원</span><span class="chg ${s.change>=0?'up':'dn'}">${pct(s.change)}</span></div></div>
-${[...new Set(A.map(a=>a.channel))].map(c=>`<span class="tag">${c} 스타일</span>`).join(' ')}
-${candles(s.chart)}${n>1?`<p class="story"><b>${n}가지 타법이 동시에 맞는 자리예요.</b> 근거가 겹칠수록 확률이 높아집니다.</p>`:''}
-${A.map((a,k)=>`${n>1?`<div class="mh">${k+1}. ${a.name} <small>${a.channel}</small></div>`:''}<p class="story">${a.story||''}</p>`).join('')}
-<div class="lv"><div><small>진입</small>${won(s.entry)}</div><div><small>손절</small><span class="dn">${won(n>1?Math.max(...A.map(a=>a.stop).filter(x=>x<s.price)):s.stop)}</span></div><div><small>목표</small><span class="up">${won(s.target)}</span></div></div>
-${A.some(a=>a.trigger)?`<div class="trap" style="background:#e8f3ff;color:#1b3a6b"><b style="color:#1b64da">이게 나오면 확인</b>${A.filter(a=>a.trigger).map(a=>`<div>${a.trigger}</div>`).join('')}</div>`:''}<div class="scn">${A.map(a=>`<div><b class="dn">손절</b>${n>1?a.name+': ':''}${a.stop_rule||''}</div>`).join('')}${A.map(a=>`<div><b class="up">익절</b>${n>1?a.name+': ':''}${a.take_rule||''}</div>`).join('')}</div>
-<details><summary>근거 체크 ${nr}개 · 출처 영상 ${src.length}개</summary>${A.map(a=>`${n>1?`<div class="mh2">${a.name}</div>`:''}<ul>${a.reasons.map(r=>`<li>${r}</li>`).join('')}</ul>`).join('')}<div class="src">${src.map((v,k)=>`<a href="https://youtu.be/${v}" target="_blank" rel="noopener">영상 ${k+1}</a>`).join('')}</div></details></div>`}
-let CG='all',CG2='all',C='all';
-function conChips(){let h=['all',...new Set(CONCEPTS.map(x=>x.ch))].map(g=>`<button class="chip ${CG===g?'on':''}" onclick="CG='${g}';CG2='all';render()">${g==='all'?'전체':g} ${g==='all'?'':CONCEPTS.filter(x=>x.ch===g).reduce((k,x)=>k+x.items.length,0)}</button>`).join('');
- if(CG!=='all'){h+='<div class="row2">'+[['all',CG+' 전체'],...CONCEPTS.filter(x=>x.ch===CG).map(x=>[x.g,x.g])].map(([g,l])=>`<button class="chip sm ${CG2===g?'on':''}" onclick="CG2='${g}';render()">${l}</button>`).join('')+'</div>'}return h}
-function conView(){return CONCEPTS.filter(x=>(CG==='all'||x.ch===CG)&&(CG2==='all'||x.g===CG2)).map(x=>`<div class="sec">${x.g}<span>${x.ch}</span></div>`+x.items.map(([t,d,v])=>`<div class="card con"><div class="nm2">${t}</div><p>${d}</p>${v?`<a class="vl" href="https://youtu.be/${v}" target="_blank" rel="noopener">출처 영상 보기</a>`:''}</div>`).join('')).join('')}
-function rulesView(){const P=D.params;return Object.entries(D.tabs).map(([k,[nm,ch]])=>{const ks=Object.keys(P).filter(p=>p.startsWith({cjj_f:'f_',cjj_g:'g_',cjj_h:'h_',cjj_i:'i_',cjj_a:'a_',cjj_b:'b_',cjj_c:'c_',cjj_d:'d_',cjj_e:'e_',jmk_a:'j_',jmk_b:'jb_',jmk_c:'jc_',jmk_d:'jd_',jmk_e:'je_',jmk_f:'jf_',jmk_g:'jg_',jmk_h:'jh_',jmk_i:'ji_',jmk_j:'jj_',jmk_k:'jk_',jmk_l:'jl_',jmk_m:'jm_',jmk_n:'jn_',jmk_o:'jo_',jmk_p:'jp_',jmk_q:'jq_',jmk_r:'jr_',pre_cjj_a:'xa_',pre_cjj_g:'xg_',pre_jmk_a:'xja_',pre_jmk_c:'xjc_',pre_jmk_f:'xjf_',pre_jmk_m:'xjm_',pre_jmk_r:'xjr_'}[k]||'-'));
- return`<div class="card"><div class="row"><span class="nm">${nm}</span><span class="tag">${ch}</span></div><table>${ks.map(p=>`<tr><td>${p}</td><td>${P[p]}</td></tr>`).join('')}</table></div>`}).join('')+'<div class="empty">[추정] 값은 영상 예시를 보고 정한 숫자라 바꿀 수 있어요.</div>'}
-// ---------- 학습 탭: 배우기 + 차트 퀴즈 ----------
-let E=null,EM='learn',EC='초절정매집차트',EL=null,ES=1,QZ=null;
-let PG={done:{},wrong:{}};try{PG=Object.assign(PG,JSON.parse(localStorage.getItem('sf_edu')||'{}'))}catch(e){}
-const savePG=()=>{try{localStorage.setItem('sf_edu',JSON.stringify(PG))}catch(e){}};
-const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const les=r=>E.find(x=>x.rule===r);
-const top0=()=>scrollTo(0,0);
-async function eduLoad(){try{const r=await fetch('/api/lessons');if(!r.ok)throw 0;E=await r.json()}catch(e){E=null;if(T==='edu')document.getElementById('main').innerHTML='<div class="empty">학습 자료를 못 불러왔어요.</div><button class="btn" onclick="eduRender()">다시 불러오기</button>';return}
- if(T==='edu')eduRender()}
-function eduRender(){const m=document.getElementById('main'),c=document.getElementById('chips');
- document.getElementById('ttl').textContent='타법 학습';
- if(!E){document.getElementById('meta').textContent='학습 자료 불러오는 중…';c.innerHTML='';m.innerHTML='';eduLoad();return}
- document.getElementById('meta').textContent=`타법 ${E.length}개 중 ${E.filter(x=>PG.done[x.rule]).length}개 배움`;
- c.innerHTML=`<div class="seg" style="flex-basis:100%;margin:0"><button class="${EM==='learn'?'on':''}" onclick="EM='learn';EL=null;eduRender();top0()">배우기</button><button class="${EM==='quiz'?'on':''}" onclick="EM='quiz';eduRender();top0()">차트 퀴즈</button></div>`+
-  (EM==='learn'&&!EL?['초절정매집차트','주마카세'].map(ch=>`<button class="chip ${EC===ch?'on':''}" onclick="EC='${ch}';eduRender()">${ch}</button>`).join(''):'');
- m.innerHTML=EM==='quiz'?quizView():EL?lessonView(les(EL)):listView()}
-// 단계 표시가 붙는 차트. upto 번째 단계까지만 색칠한다.
-function stepChart(ch,steps,upto){const n=ch.d.length,svg=candles(ch).replace('<div class="cht"><svg','<div class="cht"><div class="plot"><svg').replace('</svg>',`</svg>${steps.slice(0,upto).map(([a,b],i)=>`<div class="hl" style="left:${(n-a)/n*100}%;width:${(a-b+1)/n*100}%"><em>${i+1}</em></div>`).join('')}</div>`);return svg}
-function listView(){const L=E.filter(x=>x.channel===EC),d=L.filter(x=>PG.done[x.rule]).length;
- return`<div class="sec">${EC}<span>${d} / ${L.length}</span></div><div class="bar"><div style="width:${d/L.length*100}%"></div></div>`+
- L.map(x=>`<button class="les" onclick="openLesson('${x.rule}')"><span><b>${x.name}</b><small>${x.core}</small></span>${PG.wrong[x.rule]?'<i class="bad">복습</i>':PG.done[x.rule]?'<i class="ok">배움</i>':''}</button>`).join('')}
-function openLesson(r){EM='learn';EL=r;EC=les(r).channel;ES=1;eduRender();top0()}
-function lessonView(x){const all=ES>=x.steps.length,L=E.filter(y=>y.channel===x.channel),nx=L[L.indexOf(x)+1];
- const now=D&&!D.mock?D.signals.filter(s=>(s.rules||[s.rule]).includes(x.rule)):[];
- return`<button class="back" onclick="EL=null;eduRender();top0()">‹ 타법 목록</button><div class="card"><div class="nm">${x.name}</div><p class="core">${x.core}</p>
-${stepChart(x.chart,x.steps,ES)}<p class="note">모양이 잘 보이게 만든 연습용 차트예요.</p>
-<ol class="steps">${x.steps.slice(0,ES).map(([, ,t],i)=>`<li><em>${i+1}</em><span>${t}</span></li>`).join('')}</ol>
-${all?`<div class="scn"><div><b class="dn">손절</b>${x.stop}</div><div><b class="up">익절</b>${x.take}</div></div><div class="trap"><b>헷갈리지 마세요</b>${x.trap}</div>
-<details><summary>유튜버 말투로 이 차트 설명 보기</summary><p class="story">${x.story}</p></details>
-${now.length?`<div class="mh">지금 이 타법에 걸린 종목</div><div class="src">${now.map(s=>`<span class="tag">${ESC(s.stock)}</span>`).join('')}</div>`:''}
-<div class="src">${x.sources.map((v,k)=>`<a href="https://youtu.be/${v}" target="_blank" rel="noopener">출처 영상 ${k+1}</a>`).join('')}</div>
-<button class="btn pri" onclick="learned('${x.rule}',${nx?`'${nx.rule}'`:'null'})">${nx?'배웠어요, 다음 타법':'배웠어요, 목록으로'}</button><button class="btn" onclick="ES=1;eduRender();top0()">처음부터 다시 보기</button>`
-:`<button class="btn pri" onclick="ES++;eduRender()">다음 단계 (${ES}/${x.steps.length})</button>`}</div>`}
-function learned(r,nx){PG.done[r]=1;savePG();if(nx)openLesson(nx);else{EL=null;eduRender();top0()}}
-// ---------- 퀴즈 ----------
-const QN=10;
-function startQuiz(kind){let pool=E;if(kind==='done')pool=E.filter(x=>PG.done[x.rule]);if(kind==='wrong')pool=E.filter(x=>PG.wrong[x.rule]);
- let qs=shuf(pool).slice(0,QN).map(x=>{const q=x.quiz[Math.floor(Math.random()*x.quiz.length)];return Math.random()<.7?mkName(x,q.chart,q.match):mkStop(x,q.chart)});
- // 실제 스캔에 걸린 종목이 있으면 최대 3문제를 실전 차트로 바꾼다
- if(kind==='all'&&D&&!D.mock)shuf(D.signals.filter(s=>s.chart&&(s.rules||[s.rule]).some(les))).slice(0,3).forEach((s,i)=>{const rs=s.rules||[s.rule];if(i<qs.length)qs[i]=mkName(les(rs.find(les)),s.chart,rs,s.stock)});
- QZ={qs:shuf(qs),i:0,ok:0,pick:null,miss:[]};eduRender();top0()}
-function mkName(x,chart,match,stock){const o=shuf(E.filter(y=>!match.includes(y.rule))),near=o.filter(y=>y.channel===x.channel).slice(0,2),far=o.filter(y=>!near.includes(y)).slice(0,1);
- return{x,chart,stock,t:'이 차트는 어떤 타법 자리일까요?',opts:shuf([x,...near,...far]).map(y=>({s:y.name,ok:y===x}))}}
-function mkStop(x,chart){const seen=new Set([x.stop]),w=[];for(const y of shuf(E))if(!seen.has(y.stop)&&w.length<3){seen.add(y.stop);w.push(y)}
- return{x,chart,t:`‘${x.name}’ 자리예요. 언제 정리해야 할까요?`,opts:shuf([x,...w]).map(y=>({s:y.stop,ok:y===x}))}}
-function pick(k){if(QZ.pick!=null)return;QZ.pick=k;const q=QZ.qs[QZ.i];if(q.opts[k].ok){QZ.ok++;delete PG.wrong[q.x.rule]}else{PG.wrong[q.x.rule]=1;QZ.miss.push(q.x.rule)}savePG();eduRender()}
-function nextQ(){QZ.i++;QZ.pick=null;eduRender();top0()}
-function quizView(){if(RQ)return realView();const wr=E.filter(x=>PG.wrong[x.rule]),dn=E.filter(x=>PG.done[x.rule]);
- if(!QZ)return`<div class="card"><p class="q">실전 차트로 매매 연습</p><p class="core">실제 종목을 타법이 나왔던 날로 되감아요. 매수 타점, 손절 기준, 며칠 뒤 대응까지 한 종목에 3문제씩 풀어요.</p>
-<button class="btn pri" onclick="startReal()">실전 연습 시작 (5종목)</button>${RE?`<p class="note">${RE}</p>`:''}</div><div class="card"><p class="q">차트 모양 맞히기</p><p class="core">한 번에 최대 ${QN}문제예요. 틀린 타법은 복습에 모아둘게요.</p>
-<button class="btn" onclick="startQuiz('all')">전체 타법으로 시작</button>${dn.length>=3?`<button class="btn" onclick="startQuiz('done')">배운 타법만 (${dn.length}개)</button>`:''}${wr.length?`<button class="btn" onclick="startQuiz('wrong')">틀린 타법 복습 (${wr.length}개)</button>`:''}</div>`;
- const n=QZ.qs.length;
- if(QZ.i>=n)return`<div class="card"><p class="q">퀴즈 끝</p><div class="big">${QZ.ok} / ${n}</div>${QZ.miss.length?'<p class="core">틀린 타법을 눌러 다시 배워보세요.</p>':'<p class="core">전부 맞혔어요.</p>'}<button class="btn pri" onclick="QZ=null;eduRender();top0()">퀴즈 다시 고르기</button></div>`+
-  QZ.miss.map(r=>{const x=les(r);return`<button class="les" onclick="openLesson('${r}')"><span><b>${x.name}</b><small>${x.core}</small></span><i class="bad">복습</i></button>`}).join('');
- const q=QZ.qs[QZ.i],p=QZ.pick,ok=p!=null&&q.opts[p].ok;
- return`<button class="back" onclick="QZ=null;eduRender();top0()">‹ 그만하기</button><div class="bar" style="margin-top:0"><div style="width:${(QZ.i+(p!=null))/n*100}%"></div></div>
-<div class="card"><p class="q">${q.t}</p>${p!=null&&!q.stock?stepChart(q.chart,q.x.steps,9):candles(q.chart)}<p class="note">${QZ.i+1} / ${n} · ${q.stock?(p!=null?'실제 종목: '+ESC(q.stock):'오늘 스캔에 걸린 실제 차트'):'연습용 차트'}</p>
-${q.opts.map((o,k)=>`<button class="ans ${p==null?'':o.ok?'good':k===p?'miss':''}" ${p!=null?'disabled':''} onclick="pick(${k})">${o.s}</button>`).join('')}
-${p!=null?`<div id="res"><p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요. 정답은 ‘'+q.opts.find(o=>o.ok).s+'’'}</p><ol class="steps">${q.x.steps.map(([, ,t],i)=>`<li>${q.stock?'':`<em>${i+1}</em>`}<span>${t}</span></li>`).join('')}</ol><div class="trap"><b>헷갈리지 마세요</b>${q.x.trap}</div><button class="btn pri" onclick="nextQ()">${QZ.i+1<n?'다음 문제':'결과 보기'}</button></div>`:''}</div>`}
-// ---------- 실전 연습: 매수 타점 → 손절 → 대응 ----------
-let RQ=null,RE='';
-const ACT={cut:'손절 기준을 깼으니 정리한다',hold:'기준 안에서 움직이니 들고 간다',take:'크게 올랐으니 일부라도 판다'};
-async function startReal(){RE='차트 불러오는 중…';eduRender();try{const r=await fetch('/api/cases');if(!r.ok)throw 0;const j=await r.json();
-  if(!j.cases.length){RE='아직 준비된 차트가 없어요. 첫 스캔이 끝난 뒤 다시 눌러주세요.';return eduRender()}
-  const G=j.guide,opt=(c,k)=>{const ok=c[k==='buy'?'buy':'cut'],i=k==='buy'?0:1,w=shuf([...new Set(Object.values(G).map(g=>g[i]))].filter(t=>t!==ok)).slice(0,2);return shuf([{s:ok,ok:1},...w.map(t=>({s:t}))])};
-  RQ={mock:j.mock,i:0,step:0,pick:null,ok:0,list:j.cases.map(c=>({...c,qs:[opt(c,'buy'),opt(c,'cut'),Object.keys(ACT).map(a=>({s:ACT[a],ok:a===c.act}))]}))};RE=''}
- catch(e){RE='차트를 못 불러왔어요. 잠시 뒤 다시 눌러주세요.'}eduRender();top0()}
-// 문제 시점까지만 자른 차트
-function cutChart(c,show,lines){const n=c.chart.d.length-c.after+show,ma={};for(const k in c.chart.ma)ma[k]=c.chart.ma[k].slice(0,n);return candles({d:c.chart.d.slice(0,n),ma,lines})}
-function pickReal(k){if(RQ.pick!=null)return;RQ.pick=k;if(RQ.list[RQ.i].qs[RQ.step][k].ok)RQ.ok++;eduRender()}
-function nextReal(){RQ.pick=null;if(RQ.step<2)RQ.step++;else{RQ.step=0;RQ.i++}eduRender();top0()}
-function realView(){const n=RQ.list.length;
- if(RQ.i>=n)return`<div class="card"><p class="q">실전 연습 끝</p><div class="big">${RQ.ok} / ${n*3}</div><p class="core">문제에 나온 결과는 요즘 거래가 많은 종목에서 뽑은 거라, 타법의 실제 승률은 아니에요.</p><button class="btn pri" onclick="RQ=null;startReal()">새 종목으로 한 번 더</button><button class="btn" onclick="RQ=null;eduRender();top0()">끝내기</button></div>`;
- const c=RQ.list[RQ.i],st=RQ.step,p=RQ.pick,done=p!=null,q=c.qs[st],ok=done&&q[p].ok,buyL=[c.close,'#191f28'],stopL=[c.stop,'#3182f6'],takeL=[c.take,'#f04452'];
- const show=st<2?0:done?c.after:c.day,lines=st===0?[]:st===1?(done?[buyL,stopL]:[buyL]):[buyL,stopL,takeL];
- const T=[`‘${c.name}’ 자리예요. 언제 사는 게 맞을까요?`,`${won(c.close)}원에 샀어요. 언제 손절해야 할까요?`,`산 지 ${c.day}일째예요. 어떻게 할까요?`][st];
- const last=c.chart.d[c.chart.d.length-c.after+c.day-1];
- const why=[`${c.channel} 방식의 매수 타점은 ‘${c.buy}’예요. 이날 종가 ${won(c.close)}원이 그 자리였어요.`,
-  `이 타법은 ‘${c.cut}’예요. 이 차트에서는 ${won(c.stop)}원이고, 산 가격에서 ${pct(c.stop/c.close-1)}예요.`,
-  {cut:`${c.day}일째 종가 ${won(last[4])}원이 손절 기준 ${won(c.stop)}원 아래예요. 기다리지 않고 정리하는 자리예요.`,hold:`종가가 손절 기준 ${won(c.stop)}원 위에 있고, 익절선 ${won(c.take)}원에도 아직 안 닿았어요.`,take:`${c.day}일째 고가 ${won(last[2])}원이 익절선 ${won(c.take)}원에 닿았어요. 일부 챙기고 나머지는 기준대로 끌고 가요.`}[c.act]][st];
- return`<button class="back" onclick="RQ=null;eduRender();top0()">‹ 그만하기</button><div class="bar" style="margin-top:0"><div style="width:${(RQ.i*3+st+done)/(n*3)*100}%"></div></div>
-<div class="card"><p class="note" style="margin:0 0 4px">${RQ.i+1}번째 종목 · ${['매수 타점','손절 기준','대응'][st]}</p><p class="q">${T}</p>${cutChart(c,show,lines)}
-${lines.length?`<p class="note">점선: 검정 매수${lines.length>1?', 파랑 손절':''}${lines.length>2?', 빨강 익절':''}</p>`:''}
-${q.map((o,k)=>`<button class="ans ${!done?'':o.ok?'good':k===p?'miss':''}" ${done?'disabled':''} onclick="pickReal(${k})">${o.s}</button>`).join('')}
-${done?`<p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요'}</p><p class="story" style="margin-top:8px">${why}</p>${st===2?`<div class="trap" style="background:#e8f3ff;color:#1b3a6b"><b style="color:#1b64da">${RQ.mock?'연습용 가짜 종목':'실제 결과'}</b>${ESC(c.stock)} · ${c.date} · ${c.after}일 뒤 ${pct(c.ret)}</div>`:''}<button class="btn pri" onclick="nextReal()">${st<2?'다음':RQ.i+1<n?'다음 종목':'결과 보기'}</button>`:''}</div>`}
-// ---------- 넘겨보기: 한 화면에 한 종목, 옆으로 넘긴다 ----------
-const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
-const HM=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Seoul'}).slice(0,5);
-let MD=null,ME=0,V=HM()<'10:00'||HM()>='15:35'?'morn':'wave',WV=null,WF='now',WE=0,DF='all',AT={},OPEN={},SIG='';
-const FIVE=['cjj_b','cjj_e','jmk_b','jmk_h','jmk_l'];   // 5일선을 보는 타법
-const capW=n=>n==null?'':n>=1e12?`${Math.floor(n/1e12)}조${Math.round(n%1e12/1e8)?' '+Math.round(n%1e12/1e8).toLocaleString('ko-KR')+'억':''}`:`${Math.round(n/1e8).toLocaleString('ko-KR')}억`;
-const tags=s=>(s.cap?`<span class="tg">시총 ${capW(s.cap)}</span>`:'')+(s.themes||[]).map(t=>`<span class="tg">${ESC(t)}</span>`).join('');
-const segs=()=>`<div class="seg" style="flex-basis:100%;margin:0">${[['morn','내일 아침'],['wave','5분봉'],['day','일봉'],['list','일봉 목록']].map(([k,n])=>`<button class="${V===k?'on':''}" onclick="setV('${k}')">${n}</button>`).join('')}</div>`;
-function setV(v){V=v;SIG='';render();scrollTo(0,0);if(v==='wave')loadW();if(v==='morn')loadM()}
-function setF(k){if(V==='wave'){const f=wfq(WF);WF=k;if(wfq(k)!==f)WV=null}else DF=k;SIG='';render();if(V==='wave')loadW()}
-async function loadM(){if(T!=='sig'||V!=='morn'||document.hidden)return;try{const r=await fetch('/api/morning',{cache:'no-store'});if(!r.ok)throw 0;MD=await r.json();ME=0}catch(e){ME=1}if(T==='sig'&&V==='morn')render()}
-const wfq=f=>f.startsWith('past')?f.slice(5):'';
-async function loadW(){if(T!=='sig'||V!=='wave'||document.hidden)return;const f=wfq(WF);try{const r=await fetch('/api/waves'+(f?'?past='+f:''),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(f!==wfq(WF))return;WV=j;WE=0}catch(e){WE=1}if(T==='sig'&&V==='wave')render()}
-const deckKey=()=>V==='morn'?'m'+(MD?MD.asof:''):V==='wave'?'w'+WF:'d'+DF;
-function deckList(){if(V==='morn')return MD?MD.cards.length?[...MD.cards,{review:1,symbol:'review'}]:[]:null;if(V==='wave')return WV?WV.cards.filter(s=>WF!=='ride'||s.ride):null;if(!D)return null;
- return D.signals.filter(s=>DF==='all'||(DF==='five'?(s.rules||[s.rule]).some(r=>FIVE.includes(r)):(s.channels||[s.channel]).includes(DF)))}
-const cid=s=>s.id||s.symbol;
-function deckRender(){if(V==='morn')return mornRender();const m=document.getElementById('main'),c=document.getElementById('chips'),L=deckList(),w=V==='wave';
- document.getElementById('ttl').textContent='노려볼 자리';const tl=w&&wfq(WF)&&L&&L.length?` · 목표 ${L.filter(s=>s.end==='target').length} 손절 ${L.filter(s=>s.end==='stop').length} 진행 ${L.filter(s=>s.end==='open').length}`:'';
- const src=w?WV:D;
- document.getElementById('meta').textContent=(w&&WE)?'서버 연결 실패':!src?'불러오는 중…':(src.mock?'연습 데이터 · ':'')+(src.scanned_at?`${src.scanned_at.slice(0,10)<today()?md(src.scanned_at)+' ':''}${src.scanned_at.slice(11,16)} 확인${!w&&src.running?' · 새로 점검 중':''} · ${src.universe}종목${tl}`:'첫 확인 중이에요. 몇 분 걸려요')+(!w&&src.provisional?' · 장중 잠정':'');
- const n=k=>D?D.signals.filter(s=>k==='five'?(s.rules||[s.rule]).some(r=>FIVE.includes(r)):(s.channels||[s.channel]).includes(k)).length:0;
- const ch=w?[['now','전체'],['ride','5선 타는 중'],['past-ride',`5선 기록${WV?' '+WV.n_past.ride:''}`],['past-break',`돌파 기록${WV?' '+WV.n_past.break:''}`]]:[['all','전체'],['five','5일선 '+n('five')],['초절정매집차트','초절정 '+n('초절정매집차트')],['주마카세','주마카세 '+n('주마카세')]];
- c.innerHTML=segs()+`<div class="row2">${ch.map(([k,t])=>`<button class="chip sm ${(w?WF:DF)===k?'on':''}" onclick="setF('${k}')">${t}</button>`).join('')}</div>`;
- if(!L||!L.length){SIG='';const er=src&&src.error;m.innerHTML=(er?`<div class="banner err" style="margin:0 16px">${ESC(er)}</div>`:'')+`<div class="empty">${!L?'불러오는 중…':w?(wfq(WF)?'오늘은 아직 나온 자리가 없어요.':'지금은 맞는 종목이 없어요.<br>1분마다 다시 찾고 있어요.'):src.running||!src.scanned_at?'종목을 점검하는 중이에요.<br>10분쯤 뒤에 나와요.':'지금은 여기에 맞는 종목이 없어요.'}</div>`;return}
- // 순서와 내용이 같으면 그대로 두고, 바뀌었으면 보던 종목 자리를 지킨 채 다시 그린다
- drawDeck(L,m)}
-function drawDeck(L,m){
- const sig=deckKey()+L.map(s=>cid(s)+s.price+s.stage+(s.end||'')+(s.cap||'')+(s.live?s.live.kind+s.live.price:'')).join();if(sig===SIG)return;
- const old=document.getElementById('deck'),keepY=old&&old.children[idx()]?old.children[idx()].scrollTop:0,same=SIG.startsWith(deckKey());SIG=sig;
- let i=L.findIndex(s=>cid(s)===AT[deckKey()]);if(i<0)i=Math.min(same&&old?idx():0,L.length-1);
- m.innerHTML=`<div class="deck" id="deck">${L.map(()=>'<div class="pg"></div>').join('')}</div><div class="pos"><button onclick="go(-1)" id="pv">이전</button><span id="ps"></span><button class="pri" onclick="go(1)" id="nx">다음</button></div>`;
- const k=document.getElementById('deck');fit();k.scrollLeft=i*k.clientWidth;fill();if(same)k.children[i].scrollTop=keepY;
- k.addEventListener('scroll',()=>{fill()},{passive:true})}
-function fit(){const k=document.getElementById('deck');if(!k)return;const h=innerHeight-k.getBoundingClientRect().top-64-document.querySelector('nav').offsetHeight;k.style.height=Math.max(260,h)+'px';k.style.setProperty('--dh',Math.max(260,h)+'px')}
-const idx=()=>{const k=document.getElementById('deck');return k?Math.round(k.scrollLeft/(k.clientWidth||1)):0};
-function fill(){const k=document.getElementById('deck'),L=deckList();if(!k||!L)return;const i=Math.max(0,Math.min(idx(),L.length-1));
- for(let j=0;j<L.length;j++){const p=k.children[j],near=Math.abs(j-i)<=2;if(near&&!p.firstChild)p.innerHTML=page(L[j]);else if(!near&&p.firstChild)p.innerHTML=''}
- AT[deckKey()]=cid(L[i]);document.getElementById('ps').textContent=`${i+1} / ${L.length}`;document.getElementById('pv').disabled=i===0;document.getElementById('nx').disabled=i===L.length-1}
-function go(d){const k=document.getElementById('deck');k.scrollTo({left:(idx()+d)*k.clientWidth,behavior:'smooth'})}
-function more(id,b){OPEN[id]=!OPEN[id];const L=deckList(),s=L.find(x=>cid(x)===id),p=b.closest('.pg'),y=p.scrollTop;p.innerHTML=page(s);p.scrollTop=OPEN[id]?y+160:y}
-function page(s){if(V==='morn')return s.review?reviewPage():mornPage(s);const w=V==='wave',id=cid(s),A=w?[]:[s].concat(s.also||[]),n=A.length;
- const END={target:'<b class="hot">목표까지 갔어요</b>',stop:'<b>손절선을 먼저 깼어요</b>',open:'<b>아직 진행 중이에요</b>'};
- const why=w?(s.end?`${s.at} ${WF==='past-ride'?'5선 타기 시작':'돌파'}, ${won(s.paid)}원. ${END[s.end]} · 최고 ${pct(s.best)}`:`<b class="${s.stage!=='ready'?'hot':''}">${s.ride?'5선 타는 중':s.stage==='break'?'언덕 돌파':'언덕까지 '+(s.to_hill*100).toFixed(1)+'%'}</b> ${ESC(s.line)}`)
-  :`<b>${n>1?`${n}개 겹침 · `:''}${A.map(a=>a.name).join(' + ')}</b>`;
- const lv=w?[[s.ride?'지금 매수':'언덕(매수)',s.entry,''],['손절',s.stop,'dn'],['목표',s.t1,'up']]:[['진입',s.entry,''],['손절',n>1?Math.max(...A.map(a=>a.stop).filter(x=>x<s.price)):s.stop,'dn'],['목표',s.target,'up']];
- const det=!OPEN[id]?'':w?`<ul>${s.reasons.map(r=>`<li>${r}</li>`).join('')}</ul><div class="scn"><div><b class="dn">손절</b>5분봉이 ${won(s.stop)}원 아래로 마감하면 정리${s.ride?' (20선을 놓친 자리)':''}. 2파 저점 ${won(s.last_stop)}원을 깨면 3파가 아니에요.</div><div><b class="up">익절</b>1차 ${won(s.t1)}원 (1파의 1.618배), 2차 ${won(s.t2)}원 (2.618배)</div></div>`
-  :A.map(a=>`<div class="mh">${a.name} <small>${a.channel}</small></div><p class="story" style="margin-top:6px">${a.story||''}</p><div class="scn">${a.trigger?`<div><b>확인</b>${a.trigger}</div>`:''}<div><b class="dn">손절</b>${a.stop_rule||''}</div><div><b class="up">익절</b>${a.take_rule||''}</div></div>`).join('');
- return`<div class="in"><div class="row" style="align-items:flex-start"><div><span class="nm">${ESC(s.stock)}</span><br>${tags(s)}</div><div style="flex:none"><span class="px">${won(s.price)}원</span>${s.change==null?'':`<span class="chg ${s.change>=0?'up':'dn'}">${pct(s.change)}</span>`}</div></div>
-${candles(s.chart)}<p class="why">${why}</p><div class="lv">${lv.map(([t,v,k])=>`<div><small>${t}</small><span class="${k}">${won(v)}</span></div>`).join('')}</div>
-<button class="back" style="align-self:center;margin-top:6px" onclick="more('${id}',this)">${OPEN[id]?'접기':'왜 떴는지 보기'}</button>${det}</div>`}
-// ---------- 내일 아침 ----------
-const md=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`;
-function mornRender(){const m=document.getElementById('main'),c=document.getElementById('chips'),L=deckList();
- document.getElementById('ttl').textContent='내일 아침 볼 종목';
- document.getElementById('meta').textContent=ME?'서버 연결 실패':!MD?'불러오는 중…':(MD.mock?'연습 데이터 · ':'')+(MD.asof?`${md(MD.asof)} 장 마감 기준 · 다음 장에서 볼 종목 ${MD.cards.length}개${MD.final?'':' · 저녁 8시 10분에 한 번 더 확인'}`:'첫 목록을 만드는 중이에요. 몇 분 걸려요');
- c.innerHTML=segs();
- if(!L||!L.length){SIG='';m.innerHTML=(MD&&MD.error?`<div class="banner err" style="margin:0 16px">${ESC(MD.error)}</div>`:'')+(MD&&MD.asof?`<div class="empty">기준에 맞는 종목이 없어요.<br>근거가 없는 날은 쉬는 게 맞아요.</div>`:`<div class="empty">${MD?'목록을 만드는 중이에요.':'불러오는 중…'}</div>`)+(MD&&MD.history.length?`<div class="pg" style="height:auto">${reviewPage()}</div>`:'');if(MD&&MD.history.length)document.body.classList.remove('vw');return}
- drawDeck(L,m)}
-const LV={above:['hot','선 위에서 시작'],below:['','선 아래, 기다리기'],chase:['','많이 떠서 시작, 쫓지 않기'],out:['','손절선 이탈, 오늘은 빼기']};
-function statLine(){const a=MD.stats.pick,b=MD.stats.all;if(!a||!b||a[0]<30||!b[0])return'<p class="note">과거 비교는 표본이 아직 적어서 안 보여드려요.</p>';const p=(x,i)=>Math.round(x[i]/x[0]*100);
- return`<div class="trap" style="background:var(--soft);color:var(--sub)"><b style="color:var(--sub)">비슷한 자리 ${a[0].toLocaleString()}번의 다음 날</b>시초가보다 3% 넘게 오른 날 ${p(a,1)}% (아무 날 ${p(b,1)}%), 3% 넘게 빠진 날 ${p(a,2)}% (아무 날 ${p(b,2)}%). 시초가에 사서 종가에 팔았다면 평균 ${pct(a[3]/a[0])} (아무 날 ${pct(b[3]/b[0])}).<br><small>요즘 거래가 많은 종목의 과거로 센 거라 실제보다 좋게 나올 수 있어요. 수수료와 세금은 계산에 안 넣었어요.</small></div>`}
-function mornPage(s){const l=s.live,k=l&&LV[l.kind],id=s.symbol;
- return`<div class="in"><div class="row" style="align-items:flex-start"><div><span class="nm">${ESC(s.stock)}</span><br>${tags(s)}</div><div style="flex:none"><span class="px">${won(l?l.price:s.price)}원</span><span class="chg ${(l?l.price/s.price-1:s.change)>=0?'up':'dn'}">${pct(l?l.price/s.price-1:s.change)}</span></div></div>
-${candles(s.chart)}${l?`<p class="why"><b class="${k[0]}">지금: ${k[1]}</b>${l.open?` · 시초가 ${won(l.open)}원, 거기서 ${pct(l.from_open)}`:' · 아직 9시 전'}</p>`:''}
-<div class="lv"><div><small>넘을 선</small>${won(s.key)}</div><div><small>손절</small><span class="dn">${won(s.stop)}</span></div><div><small>목표</small><span class="up">${won(s.target)}</span></div></div>
-<div class="mh">왜 챙겨보나</div><ul>${s.why.map(x=>`<li>${x}</li>`).join('')}</ul>
-<div class="mh">아침 시나리오</div><div class="pl">${s.plan.map(([a,t,d])=>`<div class="${l&&l.kind===a?'on':''}"><b>${t}</b>${d}</div>`).join('')}</div>
-<div class="mh">어떤 타법인가</div>${s.theory.map(t=>`<p class="story" style="margin-top:8px"><b>${t.name}</b> <small>${t.channel}</small><br>${t.story}</p>`).join('')}
-<div class="src">${[...new Set(s.theory.flatMap(t=>t.sources))].map((v,i)=>`<a href="https://youtu.be/${v}" target="_blank" rel="noopener">출처 영상 ${i+1}</a>`).join('')}</div>${statLine()}</div>`}
-function reviewPage(){const H=MD.history,ST={above:'선 위에서 시작',below:'선 아래에서 시작',chase:'많이 떠서 시작'};
- return`<div class="in"><span class="nm">지난 목록 복기</span><p class="core">시초가에서 얼마나 오르고 빠졌는지예요. 맞은 것도 틀린 것도 그대로 남겨요.</p>${H.length?H.map(h=>`<div class="mh">${md(h.asof)} 저녁 목록</div><div class="pl">${h.rows.map(r=>`<div><b>${ESC(r.stock)}</b>${ST[r.start]}${r.start==='below'?(r.crossed?', 장중에 넘음':', 못 넘음'):''}<br>최고 <span class="up">${pct(r.high)}</span> · 최저 <span class="dn">${pct(r.low)}</span> · 종가 ${pct(r.close)}</div>`).join('')}</div>`).join(''):'<p class="note">내일 저녁부터 쌓여요.</p>'}</div>`}
-addEventListener('resize',()=>{const k=document.getElementById('deck');if(!k)return;const L=deckList(),i=Math.max(0,L.findIndex(s=>cid(s)===AT[deckKey()]));fit();k.scrollLeft=i*k.clientWidth});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){load();loadW();loadM()}});
-render();load();loadW();loadM();setInterval(loadM,30000);setInterval(load,60000);setInterval(()=>{if(!wfq(WF)||Date.now()%60000<20000)loadW()},20000);
+'use strict';
+{
+const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const won=n=>Math.round(n).toLocaleString('ko-KR'),cls=x=>x>0?'up':x<0?'dn':'';
+// 서버의 등락률은 0.0123 꼴이라 100을 곱해 보여준다
+const pct=x=>x==null?'-':(x>0?'+':'')+(x*100).toFixed(1)+'%',P=x=>`<b class="${cls(x)} num">${pct(x)}</b>`;
+const eok=w=>{if(w==null)return'-';const a=w/1e8;return a>=1e4?(a/1e4).toFixed(1)+'조':a>=1?Math.round(a).toLocaleString()+'억':Math.round(w/1e4).toLocaleString()+'만'};
+const net=v=>v==null?'-':(v>0?'+':v<0?'-':'')+(Math.abs(v)>=1e12?(Math.abs(v)/1e12).toFixed(1)+'조':Math.round(Math.abs(v)/1e8).toLocaleString()+'억');
+const bae=x=>x==null?'-':x.toFixed(1)+'배',md=d=>`${+d.slice(5,7)}월 ${+d.slice(8,10)}일`;
+const get=async(u,body)=>{const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});const j=await r.json().catch(()=>({}));if(r.status===401&&j.locked){location.reload();return new Promise(()=>{})}if(!r.ok)throw Error(j.error||'서버에 연결하지 못했어요.');return j};
+const LOST='<p class="nil">서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.</p>';
+const arrow=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const I=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const chev='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const seg=(id,a,k)=>`<div class="seg" id="${id}" role="group"><i></i>${a.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>`;
+function setSeg(e,i){const b=$$('button',e);b.forEach((x,j)=>x.setAttribute('aria-pressed',j===i));const p=$('i',e);p.style.width=`calc((100% - 6px)/${b.length})`;p.style.transform=`translateX(${i*100}%)`}
+const lv=a=>`<div class="lv">${a.map(([t,v,c])=>`<div><span>${t}</span><b class="num ${c||''}">${v}</b></div>`).join('')}</div>`;
+const srcs=v=>{const u=[...new Set(v)];return u.length?`<div class="srcs">${u.map((x,i)=>`<a href="https://youtu.be/${esc(x)}" target="_blank" rel="noopener">출처 영상 ${i+1}</a>`).join('')}</div>`:''};
+let T=0,FM=0;const open={};
+// ---------- 차트: 캔들, 이평선(토스에 맞춘 색), 거래량 ----------
+const MC={5:'#17803d',20:'#1b2f7a',60:'#e0a52c',112:'#3b82f6',224:'#f29a9a',448:'#191f28'};
+function chart(ch,lines=[],H=170,unit='일'){if(!ch?.d?.length)return'';const v=ch.d,n=v.length,W=330,VH=34,ls=lines.map(l=>l[0]);let hi=Math.max(...v.map(x=>x[2]),...ls),lo=Math.min(...v.map(x=>x[3]),...ls);const pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;const Y=p=>(hi-p)/(hi-lo)*(H-VH-8),bw=W/n,mv=Math.max(...v.map(x=>x[5]))||1,f=x=>x.toFixed(1);let g='';
+ v.forEach(([,o,h,l,c,q],i)=>{const cx=(i+.5)*bw,col=c>=o?'#f04452':'#3182f6',t=Y(Math.max(o,c)),b=Math.max(1.2,Math.abs(Y(o)-Y(c))),vh=q/mv*VH;g+=`<path d="M${f(cx)} ${f(Y(h))}V${f(Y(l))}" stroke="${col}"/><rect x="${f(cx-bw*.34)}" y="${f(t)}" width="${f(bw*.68)}" height="${f(b)}" fill="${col}"/><rect x="${f(cx-bw*.34)}" y="${f(H-vh)}" width="${f(bw*.68)}" height="${f(vh)}" fill="${col}" opacity=".38"/>`});
+ const on=[];for(const k in ch.ma){let p='',pen=false;ch.ma[k].forEach((m,i)=>{if(m==null||m>hi||m<lo){pen=false;return}p+=(pen?'L':'M')+f((i+.5)*bw)+' '+f(Y(m));pen=true});if(p){on.push(k);g+=`<path d="${p}" fill="none" stroke="${MC[k]||'#999'}" stroke-width="1.3"/>`}}
+ (ch.marks||[]).forEach(([i,p,t,side])=>{const w=String(t).length*10+8,x=Math.max(w/2,Math.min(W-w/2,(i+.5)*bw)),y=Math.max(9,Y(p)+(side==='up'?-10:11));g+=`<rect x="${f(x-w/2)}" y="${f(y-8)}" width="${w}" height="16" rx="8" fill="${isNaN(t)?'#f04452':'#191f28'}"/><text x="${f(x)}" y="${f(y+4)}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${esc(t)}</text>`});
+ // 두 선이 붙어 있으면 이름표가 겹치지 않게 하나는 오른쪽에 붙인다
+ lines.forEach(([p,t,col],i)=>{const y=Math.max(9,Y(p)),w=t.length*11+10,x=i&&Math.abs(y-Math.max(9,Y(lines[0][0])))<19?W-w:0;g+=`<path d="M0 ${f(y)}H${W}" stroke="${col}" stroke-dasharray="4 4"/><rect x="${x}" y="${f(y-9)}" width="${w}" height="18" rx="6" fill="${col}"/><text x="${x+w/2}" y="${f(y+4)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${t}</text>`});
+ return`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="캔들 차트와 이동평균선, 거래량">${g}</svg><div class="lg">${on.map(k=>`<span style="color:${MC[k]}">${k}${unit}</span>`).join('')}</div>`}
+// ---------- 시장 ----------
+let M=null,shown=null,mErr=0,mSig='',mo=null,sel=null;const DAY={};
+async function loadM(){if(document.hidden)return;try{M=await get('/api/market');mErr=0}catch{mErr=1}
+ const s=JSON.stringify([M,mErr]);if(s!==mSig){mSig=s;drawM()}}
+const X=(x,up)=>`<span class="x num" style="background:${x>=1.05?`color-mix(in srgb,${up?'#f04452':'#3182f6'} ${Math.round(Math.min(38,x*9))}%,#fff)`:'var(--soft)'}">${bae(x)}</span>`;
+function map(){return`<div class="map"><p><span>분야</span><span>총거래대금</span><span>상승률</span><span>평소 대비</span></p>${M.now.th.map(x=>`<button class="press" data-th="${esc(x.id)}"><b>${esc(x.n)}</b><i class="num">${eok(x.amt)}</i>${P(x.chg)}${X(x.x,x.chg>0)}</button>`).join('')||'<p class="nil" style="display:block;text-align:center">오늘은 돈이 뚜렷하게 몰린 테마가 없어요.</p>'}</div>`}
+const isToday=()=>M.day===M.today;
+function drawM(){const v=$('#v0'),bad=mErr?'<p class="err">서버 연결이 끊겼어요. 다시 연결하는 중이에요.</p>':'';
+ if(!M){v.innerHTML=mErr?LOST:'<p class="nil">불러오는 중이에요.</p>';return}
+ if(!M.now){const l=M.load;v.innerHTML=bad+`<div class="box"><h2>자료를 모으고 있어요</h2><p class="txt" style="margin-top:6px">처음 켤 때만 전 종목의 일봉을 받아요. 15분쯤 걸리고, 다 되면 저절로 바뀌어요.</p>${l.total?`<div class="bar"><i style="width:${l.done/l.total*100}%"></i></div><p class="hint num">${l.done.toLocaleString()} / ${l.total.toLocaleString()}종목</p>`:''}</div>`;return}
+ const n=M.now,when=isToday()?'오늘은':md(M.day)+'은',tail=isToday()?'이에요':'이었어요';if(!sel||!M.days[sel]||sel===shown)sel=M.day;shown=M.day;if(mo==null)mo=mi(M.day<M.today&&M.day.slice(0,7)!==M.today.slice(0,7)?M.today:M.day);
+ v.innerHTML=`${bad}<div class="ix num"><span>${n.mood} · 코스피 ${P(n.idx[0])} · 코스닥 ${P(n.idx[1])}</span><i>${M.mock?'연습 데이터':M.live?'장중 '+(M.at||'').slice(11,16):isToday()?'장 마감':md(M.day)}</i></div>
+${map()}<div class="box" id="cal"></div>
+<div class="box"><h2>${when} ${n.mood}${tail}</h2>${['코스피','코스닥'].map((t,i)=>{const[u,f,d]=n.br[i];return`<div class="mk"><div class="mt"><b>${t}</b>${P(n.idx[i])}</div><div class="br"><i style="flex:${u} 0 0;background:#f04452"></i><i style="flex:${f} 0 0;background:#c9d0d8"></i><i style="flex:${d} 0 0;background:#3182f6"></i></div><div class="brl num"><span class="up">상승 ${u.toLocaleString()}</span><span style="color:var(--mut)">보합 ${f}</span><span class="dn">하락 ${d.toLocaleString()}</span></div></div>`}).join('')}
+<div class="fl"><div class="mt"><h2>누가 사고 있나요</h2>${M.live?'<span class="live"><i></i>실시간</span>':M.flow.date?`<span class="hint">${md(M.flow.date)}</span>`:''}</div>${seg('fm',[[0,'코스피'],[1,'코스닥']],FM)}<div id="fv"></div></div></div>`;setSeg($('#fm'),FM);cal();flow()}
+
+const WHO=[['개인','#d97706'],['외국인','#6741d9'],['기관','#0b8f6a']],mins=t=>+t.slice(0,2)*60+ +t.slice(3);
+// 오늘 하루의 흐름을 그리고, 아직 점이 모자라면 최근 20일을 하루씩 더한 흐름을 그린다
+function flow(){const m=FM?'KOSDAQ':'KOSPI',t=M.flow[m],e=$('#fv');if(!t.length){e.innerHTML='<p class="nil">아직 들어온 수급 자료가 없어요.</p>';return}
+ const l=t.at(-1).slice(1),long=t.length<3,sum=[0,0,0],a=long?(M.flow.past?.[m]||[]).map(([d,...v])=>[d,...v.map((x,i)=>sum[i]+=x)]):t,n=a.length,end=a.at(-1)?.slice(1),W=318,H=112,z=a.flatMap(r=>r.slice(1)),mx=Math.max(...z,0),mn=Math.min(...z,0),Y=v=>6+(mx-v)/((mx-mn)||1)*(H-12),at=i=>long?i:mins(a[i][0]),X=i=>(at(i)-at(0))/((at(n-1)-at(0))||1)*(W-6),lab=x=>long?md(x):x;
+ e.innerHTML=`<div class="who">${WHO.map(([n,c],i)=>`<div><span><i style="background:${c}"></i>${n}</span><b class="${cls(l[i])} num">${net(l[i])}</b></div>`).join('')}</div>${n<2?'<p class="hint">흐름을 그릴 자료를 아직 받지 못했어요.</p>':`<p class="hint">${long?`최근 ${n}일 동안 산 금액에서 판 금액을 뺀 누적이에요. 장이 열리면 오늘 흐름으로 바뀌어요.`:'오늘 산 금액에서 판 금액을 뺀 누적이에요.'}</p><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%" role="img" aria-label="개인, 외국인, 기관 누적 순매수 흐름"><path d="M0 ${Y(0)}H${W}" stroke="#d1d6db" stroke-dasharray="3 4"/>${WHO.map(([,c],k)=>`<path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v[k+1]).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/><circle cx="${W-6}" cy="${Y(end[k])}" r="3.5" fill="${c}"/>`).join('')}</svg><div class="tm num"><span>${lab(a[0][0])}</span><span>${lab(a[n-1][0])}</span></div>`}`}
+// 달력: 자료가 있는 날만 누를 수 있고, 달이 바뀌면 새 달로 넘어간다
+const mi=d=>+d.slice(0,4)*12+ +d.slice(5,7)-1,iso=(y,m,i)=>`${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+function cal(){const y=Math.floor(mo/12),m=mo%12,n=new Date(Date.UTC(y,m+1,0)).getUTCDate(),K=Object.keys(M.days).sort(),first=K[0],lo=mi(first),hiM=mi(M.today);let h='',lead=true;
+ for(let i=1;i<=n;i++){const w=new Date(Date.UTC(y,m,i)).getUTCDay(),d=iso(y,m,i),c=M.days[d];if(w===0||w===6)continue;if(lead){h+='<div></div>'.repeat(w-1);lead=false}
+  h+=c?`<button class="press ${c[2]>0?'u':'d'}" data-c="${d}" aria-pressed="${d===sel}"><i>${i}</i><b>${esc(c[0]||'없음')}</b><em class="num">${c[1]?bae(c[1]):'-'}</em></button>`:`<div>${i}${d>first&&d<M.day?'<br>휴장':''}</div>`}
+ $('#cal').innerHTML=`<div class="mh"><h2>${m+1}월의 시장</h2><div style="display:flex"><button class="press" data-mv="-1" aria-label="이전 달" ${mo<=lo?'disabled':''}>${arrow('M15 5l-7 7 7 7')}</button><button class="press" data-mv="1" aria-label="다음 달" ${mo>=hiM?'disabled':''}>${arrow('M9 5l7 7-7 7')}</button></div></div>
+<div class="cal">${['월','화','수','목','금'].map(x=>`<span>${x}</span>`).join('')}${h}</div><div id="dd"></div>`;day()}
+async function day(){const d=sel;if(mi(d)!==mo){$('#dd').innerHTML='';return}
+ let p=d===M.day?M.now:DAY[d];if(!p){$('#dd').innerHTML='<p class="nil">불러오는 중이에요.</p>';try{p=DAY[d]=await get('/api/market/day?d='+d)}catch{p=null}if(sel!==d||!$('#dd'))return}
+ if(!p){$('#dd').innerHTML=LOST;return}
+ const td=d===M.today;$('#dd').innerHTML=`<div class="dd"><h3>${td?'오늘 장':md(d)+' 장'}</h3>${d===M.day?'':`<p class="num">코스피 ${P(p.idx[0])} · 코스닥 ${P(p.idx[1])}</p>`}${p.th.map((t,i)=>`<div class="th"><button class="press" data-t="${esc(t.id)}" aria-expanded="${!!open[t.id]}"><span class="rk">${i+1}</span><span class="gr"><b>${esc(t.n)}</b><small>대장 ${esc(t.st[0][1])}</small></span><span class="rt"><b class="num">${bae(t.x)}</b><small class="num">${eok(t.amt)} · <span class="${cls(t.chg)}">${pct(t.chg)}</span></small></span>${chev}</button><div class="fold ${open[t.id]?'open':''}"><div><div class="in">${t.st.map((s,j)=>`<button class="st press" data-s="${esc(s[0])}"><span><b>${esc(s[1])}${j?'':'<em>대장</em>'}</b><small class="num">거래대금 ${eok(s[3])}</small></span><span>${P(s[2])}<small class="num">평소 ${bae(s[4])}</small></span></button>`).join('')}</div></div></div></div>`).join('')}${p.big?`<div class="big1"><span class="gr"><b>대형주</b><small>삼성전자, SK하이닉스</small></span><span class="rt"><b class="num">${bae(p.big[0])}</b><small class="num">${eok(p.big[1])} · <span class="${cls(p.big[2])}">${pct(p.big[2])}</span></small></span></div>`:''}</div>`}
+const sRow=s=>`<button class="row press" data-s="${esc(s.s)}"><span class="gr"><b>${esc(s.n)}</b><small class="num">${won(s.p)}원 · 시총 ${eok(s.cap)}</small></span><span class="rt">${P(s.chg)}<small class="num">${eok(s.amt)} · ${bae(s.x)}</small></span></button>`;
+async function thSheet(id){const x=M.now.th.find(x=>x.id===id);if(!x)return;const k=sheet(`<h2>${esc(x.n)}</h2>${lv([['평소 대비',bae(x.x)],['총거래대금',eok(x.amt)],['상승률',pct(x.chg),cls(x.chg)]])}<p class="hint" style="margin-top:10px">${x.cnt}개 중 ${x.up}개 상승 · 상승률은 가운데 값이에요. 삼성전자와 SK하이닉스는 빼고 계산해요.${M.now.part?' 장중 배수는 이 시각까지 보통 거래되는 양과 견준 어림값이에요.':''}</p><h3>종목별</h3><div id="thl"><p class="nil">불러오는 중이에요.</p></div>`);
+ try{const r=await get('/api/theme?id='+encodeURIComponent(id));if(k===SH)$('#thl').innerHTML=r.rows.map(sRow).join('')}catch{if(k===SH)$('#thl').innerHTML=LOST}}
+// ---------- 매매 ----------
+let TR=null,MN=null,tErr=0,nErr=0,tSig='',nSig='';
+async function loadT(){if(document.hidden)return;try{TR=await get('/api/trade');tErr=0}catch{tErr=1}const s=JSON.stringify([TR,tErr]);if(s!==tSig){tSig=s;drawT()}}
+async function loadN(){if(document.hidden)return;try{MN=await get('/api/morning');nErr=0}catch{nErr=1}const s=JSON.stringify([MN,nErr]);if(s!==nSig){nSig=s;drawN()}}
+const who=c=>c.startsWith('초절정')?'초절정':c.split(' ')[0];
+// 타법만 센다. 테마·수급 같은 보조 이유는 겹친 개수에 넣지 않는다
+const tags=w=>`<div class="tags">${w.length>1?`<span class="hot">타법 ${w.length}개 겹침</span>`:''}${w.map(x=>`<span><b>${who(x.channel)}</b> ${esc(x.name)}</span>`).join('')}</div>`;
+const head=(n,sub,p,c)=>`<div class="top"><div><b>${esc(n)}</b><small>${esc(sub)}</small></div><div class="r"><b class="num">${won(p)}원</b><small class="${cls(c)} num" style="font-weight:600">${pct(c)}</small></div></div>`;
+const sub=x=>[...(x.themes||[]).slice(0,2),x.cap?'시총 '+eok(x.cap):''].filter(Boolean).join(' · ');
+const tCard=(x,l)=>`<button class="box card press" data-s="${esc(x.symbol)}">${head(x.stock,sub(x),x.price,x.change)}${chart(x.chart,[],130)}<p class="why">${esc(x.ways[0].core||x.ways[0].name)}</p>${tags(x.ways)}${lv(l)}</button>`;
+function drawT(){const wait=!TR?(tErr?LOST:'<p class="nil">불러오는 중이에요.</p>'):!TR.at?'<div class="box"><h2>아직 고른 종목이 없어요</h2><p class="txt" style="margin-top:6px">매일 저녁 7시에 골라요. 처음 켰을 때는 전 종목을 다 살펴본 뒤에 나와요.</p></div>':'';
+ if(wait){$('#v1').innerHTML=$('#v3').innerHTML=wait;return}
+ const N=TR.night,S=TR.swing,at=`${md(TR.day)} 장을 보고 골랐어요.`,weak=TR.mood==='약한 장'?'<div class="warn"><b>시장이 약한 날이에요</b>평소보다 적게 사거나 쉬어도 괜찮아요. 확실한 것만 남겼어요.</div>':'',err=(TR.error?`<p class="err">마지막 점검에서 오류가 났어요. ${esc(TR.error)}</p>`:'')+(TR.mock?'<p class="hint" style="margin:0 4px 10px">연습 데이터예요.</p>':'');
+ $('#v1').innerHTML=(N.length?`<h2 class="big">살 만한 종목은 ${N.length}개예요</h2><p class="lead">${at} 저녁에 사서 다음 날 아침에 팔아요.</p>`:`<h2 class="big">확실한 종목이 없어요</h2><p class="lead">${at} 근거가 약한 날은 쉬는 게 나아요.</p>`)+err+weak+N.map(x=>tCard(x,[['고른 가격',won(x.price)],['손절선',won(x.stop),'dn'],['손절까지',pct(x.stop/x.price-1),'dn']])).join('');
+ $('#v3').innerHTML=(S.length?`<h2 class="big">며칠 들고 갈 종목은 ${S.length}개예요</h2><p class="lead">${at} 2~5일 보고, 손절선은 종가로 확인해요.</p>`:`<h2 class="big">며칠 들고 갈 종목이 없어요</h2><p class="lead">${at} 다음 장을 기다려요.</p>`)+err+weak+S.map(x=>tCard(x,[['고른 가격',won(x.price)],['손절선',won(x.stop),'dn'],['1차 목표',won(x.target),'up']])).join('')}
+const KD=['above','below','chase'],LV={above:'선 위에서 시작',below:'선 아래에서 시작',chase:'많이 떠서 시작',out:'손절선 이탈, 오늘은 빼기'};
+let seen=null;
+function drawN(){const e=$('#v2');if(!MN){e.innerHTML=nErr?LOST:'<p class="nil">불러오는 중이에요.</p>';return}
+ const L=MN.cards,more=`<div class="box">${[['wv','5분봉 3파 기록','오늘 나온 자리가 어떻게 됐는지'],['past','지난 결과','아침에 볼 종목이 어떻게 됐는지']].map(x=>`<button class="row press" data-m="${x[0]}"><span class="gr"><b>${x[1]}</b><small>${x[2]}</small></span>${chev.replace('class="chev"','class="chev" style="transform:rotate(-90deg)"')}</button>`).join('')}</div>`;
+ const er=MN.error?`<p class="err">마지막 점검에서 오류가 났어요. ${esc(MN.error)}</p>`:'';
+ if(!L.length){e.innerHTML=`<h2 class="big">${MN.asof?'아침에 볼 종목이 없어요':'목록을 만드는 중이에요'}</h2><p class="lead">${MN.asof?md(MN.asof)+' 장 기준이에요. 근거가 없는 날은 쉬어요.':'첫 점검이 끝나면 나와요.'}</p>${er}${more}`;return}
+ e.innerHTML=`<h2 class="big">다음 장 아침엔 이 ${L.length}개만 보세요</h2><p class="lead">${md(MN.asof)} 장 기준${MN.final?'이에요.':'이고, 저녁 8시 10분에 한 번 더 확인해요.'}</p>${er}<div class="deck" id="deck" tabindex="0" aria-label="아침에 볼 종목">${L.map((s,i)=>{const l=s.live,k=l?KD.indexOf(l.kind):0;return`<div class="box">${head(s.stock,sub(s),l?l.price:s.price,l?l.price/s.price-1:s.change)}${chart(s.chart,[[s.key,'넘을 선','#191f28'],[s.stop,'손절선','#3182f6']],190)}${l?`<p class="why">지금 ${LV[l.kind]}${l.open?` · 시초가에서 ${pct(l.from_open)}`:''}</p>`:''}${tags(s.theory)}${lv([['넘을 선',won(s.key),'up'],['손절선',won(s.stop),'dn'],['1차 목표',won(s.target)]])}<p class="ask">9시에 어떻게 시작했나요?</p>${seg('c'+i,[[0,'선 위'],[1,'선 아래'],[2,'많이 뜸']],Math.max(0,k))}<div class="do"></div><h3 style="margin:16px 0 8px;font-size:16px">왜 챙겨보나</h3><ul class="why2">${s.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><button class="add press" data-s="${esc(s.symbol)}">자세히 보기</button></div>`}).join('')}</div><div class="dots num">${L.length<=8?L.map(()=>'<i></i>').join(''):'<span class="hint" id="dn"></span>'}</div>${more}`;
+ L.forEach((s,i)=>scn($('#c'+i),Math.max(0,s.live?KD.indexOf(s.live.kind):0)));
+ const k=$('#deck'),w=()=>k.firstElementChild.offsetWidth+10,mark=()=>{const end=k.scrollLeft+k.clientWidth>=k.scrollWidth-4&&k.scrollLeft>0,i=end?L.length-1:Math.round(k.scrollLeft/(w()||1));seen=L[i]?.symbol;$$('.dots i',e).forEach((d,j)=>d.classList.toggle('on',j===i));const c=$('#dn');if(c)c.textContent=`${i+1} / ${L.length}`};
+ // 보던 종목 자리를 지킨 채 새로 그린다
+ const b=L.findIndex(s=>s.symbol===seen);if(b>0)k.scrollLeft=b*w();mark();k.onscroll=mark;
+ k.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d&&e.target===k){e.preventDefault();k.scrollBy({left:d*w(),behavior:'smooth'})}}}
+function scn(e,i){const s=MN.cards[+e.id.slice(1)],p=s.plan.find(x=>x[0]===KD[i]);setSeg(e,i);e.nextElementSibling.innerHTML=`<b>${esc(p[1])}</b>${esc(p[2])}`}
+function pastSheet(){const H=MN.history,a=MN.stats.pick,b=MN.stats.all,q=(x,i)=>Math.round(x[i]/x[0]*100);
+ sheet(`<h2>지난 결과</h2><p class="hint">시초가에서 얼마나 오르고 빠졌는지예요. 맞은 것도 틀린 것도 그대로 남겨요.</p>${a&&b&&a[0]>=30&&b[0]?`<p class="say">비슷한 자리 <b>${a[0].toLocaleString()}번</b>의 다음 날, 시초가보다 3% 넘게 오른 날이 <b>${q(a,1)}%</b>, 3% 넘게 빠진 날이 <b>${q(a,2)}%</b>였어요. 아무 날은 ${q(b,1)}%와 ${q(b,2)}%예요.</p><p class="hint">요즘 거래가 많은 종목의 과거로 센 거라 실제보다 좋게 나올 수 있어요. 수수료와 세금은 안 넣었어요.</p>`:''}${H.length?H.map(h=>`<h3>${md(h.asof)} 저녁 목록</h3>${h.rows.map(r=>`<div class="st"><span><b>${esc(r.stock)}</b><small>${LV[r.start]}${r.start==='below'?r.crossed?', 장중에 넘음':', 못 넘음':''}</small></span><span class="num"><small>최고 <span class="up">${pct(r.high)}</span> · 최저 <span class="dn">${pct(r.low)}</span></small><small>종가 ${pct(r.close)}</small></span></div>`).join('')}`).join(''):'<p class="nil">다음 장이 끝나면 쌓이기 시작해요.</p>'}`)}
+async function waveSheet(){const k=sheet('<h2>5분봉 3파 기록</h2><div id="wl"><p class="nil">불러오는 중이에요.</p></div>');try{const[a,b]=await Promise.all([get('/api/waves?past=ride'),get('/api/waves?past=break')]);if(k!==SH)return;const END={target:['목표까지 갔어요','up'],stop:['손절선을 먼저 깼어요','dn'],open:['진행 중이에요','']};
+ $('#wl').innerHTML=[['5선 타기 시작',a.cards],['언덕 돌파',b.cards]].map(([t,L])=>`<h3>${t} ${L.length}번</h3>${L.map(c=>`<button class="st press" data-s="${esc(c.symbol)}"><span><b>${esc(c.stock)}</b><small class="num">${c.at} · ${won(c.paid)}원</small></span><span><b class="${END[c.end][1]}">${END[c.end][0]}</b><small class="num">최고 ${pct(c.best)}</small></span></button>`).join('')||'<p class="nil">오늘은 아직 없어요.</p>'}`).join('')}catch{if(k===SH)$('#wl').innerHTML=LOST}}
+// ---------- 공부방 ----------
+$('#s2').innerHTML=`<div class="hd"><button id="rb" class="press" data-r="0" aria-label="공부방으로" hidden>${arrow('M15 5l-7 7 7 7')}</button><h1 id="rt">공부방</h1></div><div id="r0"></div><div id="r1" hidden></div>`;
+function room(i){if(!i){const n=Study.count();$('#r0').innerHTML=[['타법 학습','단계별 차트로 배우고 퀴즈로 확인해요',n.learned?`지금까지 ${n.learned}개 배움`:'첫 타법부터 시작해요','M3 17l5-6 3 3 4-7 6 5',1],['개념 정리','이평선, 캔들, 거래량을 쉬운 말로 풀어요',`개념 ${n.concepts}개`,'M12 7c-2-1.700-5-2-9-2v13c4 0 7 .3 9 2 2-1.700 5-2 9-2V5c-4 0-7 .3-9 2zM12 7v13',2]].map(x=>`<button class="box room press" data-r="${x[4]}"><span class="ico">${arrow(x[3])}</span><b>${x[0]}</b><span>${x[1]}</span><em>${x[2]}</em></button>`).join('');$('#rt').textContent='공부방'}
+ $('#r0').hidden=!!i;$('#r1').hidden=!i;$('#rb').hidden=!i;if(i)Study.open($('#r1'),i===1?'edu':'con',t=>$('#rt').textContent=t);scrollTo(0,0)}
+// ---------- 아래에서 올라오는 상세 화면 ----------
+let ct,SH=0;const dlg=$('#dlg');function sheet(h){clearTimeout(ct);ED=null;if(dlg.open)dlg.close();$('#close').textContent='닫기';$('#sheet').innerHTML=h;dlg.style.transform='';dlg.showModal();$('#sheet').scrollTop=0;dlg.offsetHeight;dlg.classList.add('show');return++SH}
+function shut(){ED=null;SH++;if(!dlg.classList.contains('show'))return;dlg.classList.remove('show');dlg.style.transform='';clearTimeout(ct);ct=setTimeout(()=>dlg.close(),matchMedia('(prefers-reduced-motion:reduce)').matches?0:380)}
+$('#close').onclick=()=>{qDone();shut()};dlg.oncancel=e=>{e.preventDefault();shut()};dlg.onclick=e=>{if(e.target===dlg)shut()};
+{const g=$('.grab');let y=null;g.onpointerdown=e=>{y=e.clientY;g.setPointerCapture(e.pointerId);dlg.classList.add('drag')};g.onpointermove=e=>{if(y!=null)dlg.style.transform=`translateY(${Math.max(0,e.clientY-y)}px)`};g.onpointerup=g.onpointercancel=e=>{if(y==null)return;const d=e.clientY-y;y=null;dlg.classList.remove('drag');dlg.offsetHeight;if(d>90)shut();else dlg.style.transform=''}}
+const story=(w,i)=>`<li><i>${i+1}</i><span><b>${esc(w.name)}</b>${esc(w.story)}<br><small style="font-size:13px;color:var(--mut)">${esc(w.channel)} 방식</small></span></li>`;
+async function detail(sym){const k=sheet('<p class="nil">불러오는 중이에요.</p>');let s;try{s=await get('/api/stock/'+encodeURIComponent(sym))}catch(e){if(k===SH)$('#sheet').innerHTML=`<p class="nil">${esc(e.message)}</p>`;return}if(k!==SH)return;
+ const m5=s.chart.ma[5]?.at(-1),g=m5?s.p/m5-1:null,p=s.pick,w=s.wave,f=s.f[0],n=s.i[0],W=s.ways,day=f||n;
+ $('#sheet').innerHTML=`${head(s.n,[...s.themes,s.market==='KOSDAQ'?'코스닥':'코스피'].join(' · '),s.p,s.chg)}${s.risk?'<p class="err" style="margin:12px 0 0">투자경고, 단기과열 같은 유의사항이 붙은 종목이에요.</p>':''}${chart(s.chart,p?[[p.stop,'손절선','#3182f6']]:[],210)}
+<div class="inf">${[['거래대금',eok(s.amt)],['평소 대비',bae(s.x)],['시가총액',eok(s.cap)],['외국인',net(f?.[1]),cls(f?.[1])],['기관',net(n?.[1]),cls(n?.[1])],['5일선보다',pct(g),cls(g)]].map(([a,v,c])=>`<div><span>${a}</span><b class="num ${c||''}">${v}</b></div>`).join('')}</div>${day?`<p class="hint" style="margin-top:8px">외국인·기관은 ${md(day[0])} 순매수를 종가로 어림한 금액이에요.</p>`:''}
+${w?`<h3>5분봉 3파 ${w.ride?'· 5선 타는 중':''}</h3><p class="txt">${esc(w.line)}</p>${chart(w.chart,[],190,'선')}${lv([[w.ride?'지금 매수':'언덕(매수)',won(w.entry)],['손절',won(w.stop),'dn'],['목표',won(w.t1),'up']])}`:''}
+${W.length?`<h3>${p?'왜 골랐나요':'걸린 타법'}</h3><ol>${W.map(story).join('')}${(p?.extra||[]).map((x,i)=>`<li><i>${W.length+i+1}</i><span><b>${esc(x[0])}</b>${esc(x[1])}<br><small style="font-size:13px;color:var(--mut)">보조 이유</small></span></li>`).join('')}</ol>`:'<p class="hint" style="margin-top:18px">오늘 걸린 타법은 없어요.</p>'}
+${W.length?`<h3>언제 파나요</h3>${p?`<p class="txt">${s.kind==='swing'?`2~5일 들고 가요. ${won(p.target)}원에서 먼저 일부 팔고, 종가가 ${won(p.stop)}원 아래면 정리해요.`:`다음 날 아침에 팔아요. ${won(p.stop)}원 아래로 시작하면 바로 정리해요.`}</p>`:''}${W.map(x=>`<p class="txt"><b>${esc(x.name)}</b> 손절: ${esc(x.stop_rule)}${x.take_rule?` / 익절: ${esc(x.take_rule)}`:''}${x.trigger?` / 확인: ${esc(x.trigger)}`:''}</p>`).join('')}${srcs(W.flatMap(x=>x.sources||[]))}`:''}
+<div id="ck"><button class="add press" data-ck="${esc(s.n)}">최근 15일에 걸린 타법 보기</button></div>`}
+async function check(n){const k=SH,e=$('#ck');e.innerHTML='<p class="nil">확인하는 중이에요.</p>';try{const r=await get('/api/check?q='+encodeURIComponent(n));if(k!==SH)return;const L=(r.days||[]).filter(d=>d.names?.length);e.innerHTML=`<h3>최근 15일</h3>${L.map(d=>`<div class="st"><span><b>${md(d.date)}</b><small>${d.names.map(esc).join(', ')}</small></span><span>${P(d.change)}<small>${d.stage==='early'?'노려볼 자리':'이미 오른 날'}</small></span></div>`).join('')||'<p class="nil">최근 15일에는 걸린 타법이 없어요.</p>'}`}catch{if(k===SH)e.innerHTML=LOST}}
+// ---------- 누르기 ----------
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b)return;const d=b.dataset,g=b.closest('.seg');
+ if(qClick(b,d))return;
+ if(d.t){open[d.t]=!open[d.t];b.setAttribute('aria-expanded',open[d.t]);b.nextElementSibling.classList.toggle('open',open[d.t])}
+ else if(d.s)detail(d.s);
+ else if(d.ck)check(d.ck);
+ else if(d.m)d.m==='past'?pastSheet():waveSheet();
+ else if(d.c){sel=d.c;$$('#cal [data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));day()}
+ else if(d.mv){mo+=+d.mv;sel=Object.keys(M.days).filter(x=>mi(x)===mo).sort().at(-1)||M.day;cal()}
+ else if(d.r)room(+d.r);
+ else if(d.th)thSheet(d.th);
+ else if(g?.id==='tm')view(+d.v);
+ else if(g?.id==='qm'){Q.mk=+d.v;qDraw()}
+ else if(g?.id==='fm'){FM=+d.v;setSeg(g,FM);flow()}
+ else if(g&&/^c\d+$/.test(g.id))scn(g,+d.v)});
+// 하단 탭: 누른 채 밀면 파란 배경이 손가락을 따라온다
+const TB=[['시장','<path d="M3 17l6-6 4 4 8-8.500"/><path d="M15.500 6.500H21V12"/>'],['매매','<circle cx="12" cy="12" r="9"/><path d="M7.500 8.500l2.200 7L12 9.500l2.300 6 2.200-7M6.800 12h10.400"/>'],['공부방','<path d="M12 7c-2-1.700-5-2-9-2v13c4 0 7 .3 9 2 2-1.700 5-2 9-2V5c-4 0-7 .3-9 2zM12 7v13"/>'],['검색식','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M20 20l-4.700-4.700M8 9h5M8 12h3"/>']];
+const nav=$('nav'),pill=$('#pill'),pos=[0,0,0,0];nav.insertAdjacentHTML('beforeend',TB.map(([t,d])=>`<button>${I(d)}${t}</button>`).join(''));const nb=$$('button',nav);
+const lit=i=>nb.forEach((b,j)=>b.classList.toggle('on',j===i));
+function go(i){pill.style.transform=`translateX(${i*100}%)`;lit(i);nb.forEach((b,j)=>j===i?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(i===T&&$('section.on')){if(i===2)room(0);scrollTo({top:0,behavior:'smooth'});return}
+ pos[T]=scrollY;T=i;$$('section').forEach((s,j)=>s.classList.toggle('on',j===i));scrollTo(0,pos[i]);if(i===2&&!$('#r0').innerHTML)room(0);fresh()}
+let dn=false,hv=0;const at=e=>{const r=nav.getBoundingClientRect(),w=(r.width-12)/4;return Math.max(0,Math.min(3,(e.clientX-r.left-6)/w-.5))},buzz=()=>{try{navigator.vibrate?.(6)}catch{}};
+nav.onpointerdown=e=>{if(e.button)return;dn=true;nav.setPointerCapture(e.pointerId);hv=Math.round(at(e));pill.style.transform=`translateX(${hv*100}%)`;lit(hv);nav._x=e.clientX};
+nav.onpointermove=e=>{if(!dn||(!nav.classList.contains('drag')&&Math.abs(e.clientX-nav._x)<8))return;nav.classList.add('drag');const p=at(e);pill.style.transform=`translateX(${p*100}%)`;const i=Math.round(p);if(i!==hv){hv=i;lit(i);buzz()}};
+nav.onpointerup=()=>{if(!dn)return;dn=false;nav.classList.remove('drag');go(hv)};
+nav.onpointercancel=()=>{dn=false;nav.classList.remove('drag');go(T)};
+nb.forEach((b,i)=>b.onclick=e=>{if(!e.detail)go(i)});
+function view(i){setSeg($('#tm'),i);[1,2,3].forEach(j=>$('#v'+j).hidden=j!==i+1);if(i===1)drawN()}
+// ---------- 검색식: 조건을 그리고/또는/제외로 묶으면 서버가 전 종목에서 찾는다 ----------
+let CAT=null,CI={},PRE=[],SV=[],Q={n:'',c:[],mk:0},ED=null,GONE=null,R=null,qErr='',qNo=0,qt;
+const WH=['','저녁 확정','다음 날 새벽','장중 후보만'],cp=x=>JSON.parse(JSON.stringify(x)),LT=i=>String.fromCharCode(65+i),X4='M6 6l12 12M18 6L6 18';
+const nw=(id,p={},j='and')=>({id,j,not:false,p:{...Object.fromEntries(CI[id].ps.map(x=>[x.k,x.def])),ago:0,...p}});
+async function qInit(){if(CAT)return;try{const m=await get('/api/conditions');CAT=m.groups;CAT.forEach(([g,l])=>l.forEach(c=>CI[c.id]=c));PRE=m.presets.map(([n,c])=>[n,c.map(x=>nw(x.id,x.p,x.j))]);Q={n:PRE[0][0],c:cp(PRE[0][1]),mk:0};
+  try{const z=JSON.parse(localStorage.getItem('sf_q')||'{}'),ok=q=>Array.isArray(q?.c)&&q.c.every(c=>CI[c.id]&&c.p);SV=(z.sv||[]).filter(ok);if(ok(z.q))Q=z.q}catch{}
+  $('#s3').innerHTML='<div class="hd"><h1>검색식</h1></div><div class="find"><input id="sq" type="search" autocomplete="off" placeholder="종목 이름으로 바로 찾기" aria-label="종목 이름으로 바로 찾기"><div id="sl"></div></div><div class="chips" id="qn"></div><div class="box" id="qb"></div><div class="box" id="qr"></div>';qDraw()}catch{$('#s3').innerHTML='<div class="hd"><h1>검색식</h1></div>'+LOST}}
+const keep=()=>{try{localStorage.setItem('sf_q',JSON.stringify({sv:SV,q:Q}))}catch{}};
+const groups=c=>c.reduce((g,x,i)=>{i&&x.j==='or'?g.at(-1).push([x,i]):g.push([[x,i]]);return g},[]);
+const txt=c=>(c.p.ago>0?`${esc(c.p.ago)}일 전에 `:'')+CI[c.id].tx.replace(/\{(\w)(?::(\w))?\}/g,(_,k,f)=>{const v=c.p[k];return f==='n'?won(v):f==='e'?eok(v*1e8):esc(v)});
+// 조건이 바뀔 때마다 서버에 다시 묻는다. 늦게 온 옛 답은 버린다
+function qRun(){const n=++qNo;clearTimeout(qt);qt=setTimeout(async()=>{let r=null,err='';if(Q.c.length)try{r=await get('/api/search',{c:Q.c,mk:Q.mk})}catch(e){err=e.message}if(n!==qNo)return;R=r;qErr=err;qShow()},120)}
+function qShow(){const E=R?.each||[];$$('#qb [data-n]').forEach(e=>e.textContent=E[+e.dataset.n]?.toLocaleString()??'');$('.cnt').textContent=R?R.n.toLocaleString()+'개':Q.c.length?'':'0개';
+ $('#qr').innerHTML=`<div class="mt"><h2>맞는 종목</h2>${R?`<span class="hint num">${R.total.toLocaleString()}개 중 ${R.n.toLocaleString()}개</span>`:''}</div>${qErr?`<p class="nil">${esc(qErr)}</p>`:!Q.c.length?'<p class="nil">아직 조건이 없어요.</p>':!R?'<p class="nil">찾는 중이에요.</p>':!R.total?'<p class="nil">전 종목 자료를 모으고 있어요. 처음 한 번만 15분쯤 걸려요.</p>':R.rows.length?R.rows.map(sRow).join('')+(R.n>R.rows.length?`<p class="hint" style="margin-top:8px">거래대금이 큰 ${R.rows.length}개만 보여요. 조건을 더 넣으면 좁혀져요.</p>`:''):'<p class="nil">맞는 종목이 없어요. 숫자가 작은 조건부터 느슨하게 바꿔 보세요.</p>'}`}
+function qDraw(){const gs=groups(Q.c),ex=gs.map(g=>g.map(([c,i])=>(c.not?'제외 ':'')+LT(i)).join(' 또는 ')).map((t,i)=>gs[i].length>1&&gs.length>1?`(${t})`:t).join(' 그리고 ');
+ $('#qn').innerHTML=[...PRE.map((x,i)=>['p'+i,x[0]]),...SV.map((x,i)=>['s'+i,x.n])].map(([k,n])=>`<button class="chip press" data-ql="${k}" aria-pressed="${n===Q.n}">${esc(n)}</button>`).join('')+'<button class="chip press" data-ql="new">+ 새로 만들기</button>';
+ $('#qb').innerHTML=`<div class="mt"><h2>${esc(Q.n)}</h2><b class="cnt num"></b></div>${seg('qm',[[0,'전체'],[1,'코스피'],[2,'코스닥']],Q.mk)}
+${gs.map((g,k)=>`${k?`<button class="jn press" data-qj="${g[0][1]}">그리고</button>`:''}<div class="grp ${g.length>1?'or':''}">${g.map(([c,i],m)=>`${m?`<button class="jn press" data-qj="${i}">또는</button>`:''}<div class="cd"><button class="cb press" data-qe="${i}"><i>${LT(i)}</i><span>${c.not?'<em>제외</em> ':''}${txt(c)}</span><small class="num" data-n="${i}"></small></button><button class="cx press" data-qd="${i}" aria-label="${LT(i)} 조건 지우기">${arrow(X4)}</button></div>`).join('')}</div>`).join('')||'<p class="nil">조건을 하나 넣으면 맞는 종목이 바로 나와요.</p>'}
+<button class="add press" data-qa="1" ${Q.c.length>=20?'disabled':''}>+ 조건 추가</button>${Q.c.length>1?`<p class="hint" style="margin-top:12px">${ex}<br>"그리고"를 누르면 "또는"으로 바뀌어요.</p>`:''}
+<div class="two"><button class="press" data-qs="1">저장</button>${SV.some(x=>x.n===Q.n)?'<button class="press" data-qx="1">삭제</button>':''}</div>`;setSeg($('#qm'),Q.mk);R=null;qErr='';qShow();qRun();keep()}
+function qAdd(){sheet('<h2>조건 추가</h2><input id="qf" type="search" placeholder="조건 이름으로 찾기" autocomplete="off" aria-label="조건 이름으로 찾기"><div id="ql"></div>');qList('')}
+const flat=t=>t.replace(/\s/g,'').toLowerCase();
+function qList(t){$('#ql').innerHTML=CAT.map(([g,l])=>{const m=l.filter(c=>flat(g+c.n).includes(flat(t)));return m.length?`<h3>${g}</h3><div class="cat">${m.map(c=>`<button class="press" data-qc="${c.id}">${c.n}${c.w?`<small>${WH[c.w]}</small>`:''}</button>`).join('')}</div>`:''}).join('')+(t?'':'<h3>재무</h3><p class="hint">PER, ROE, 부채비율, 영업이익은 토스 API에 자료가 없어서 못 넣어요.</p>')||'<p class="nil">그런 이름의 조건은 없어요.</p>'}
+function qEdit(i,c){const k=CI[c.id],ps=[...k.ps,...(k.ago?[{k:'ago',l:'며칠 전 기준',def:0,step:1,unit:'일 전',min:0,max:60}]:[])];
+ sheet(`<h2>${k.n}</h2><p class="say" id="qt"></p>${ps.map(x=>!x.opts?`<div class="stp"><label for="q_${x.k}">${x.l}</label><button class="press" data-qk="${x.k}" data-by="${-x.step}" aria-label="${x.l} 줄이기">−</button><span><input id="q_${x.k}" data-qi="${x.k}" type="text" inputmode="decimal" autocomplete="off" value="${esc(c.p[x.k])}">${x.unit}</span><button class="press" data-qk="${x.k}" data-by="${x.step}" aria-label="${x.l} 늘리기">+</button></div>`
+  :`<h3>${x.l}</h3>`+(x.opts.length>12?`<select data-qp="${x.k}" aria-label="${x.l}">${x.opts.map(o=>`<option ${o===c.p[x.k]?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<div class="cat">${x.opts.map(o=>`<button class="press" data-qo="${x.k}" data-ov="${esc(o)}" aria-pressed="${o===c.p[x.k]}">${esc(o)}${/선$/.test(x.l)&&+o?(c.id==='m5'?'선':'일선'):''}</button>`).join('')}</div>`)).join('')}
+<div class="stp"><span class="lb">이 조건에 맞는 종목 빼기</span><button class="sw" data-qnot="1" role="switch" aria-checked="${c.not}" aria-label="이 조건에 맞는 종목 빼기"><i></i></button></div><p class="hint">${['장중에도 1분마다 다시 계산해요.','저녁에 한 번 모아 둔 값으로 찾아요.','다음 날 새벽에 나오는 값이라 하루 늦어요.','분봉은 전 종목을 못 훑어서, 거래가 몰린 후보 약 400개 안에서만 찾아요.'][k.w]}</p>`);
+ // 테마 목록이 바뀌어 고른 값이 없어졌으면 화면에 보이는 첫 값으로 맞춘다
+ k.ps.forEach(x=>{if(x.opts&&!x.opts.includes(c.p[x.k]))c.p[x.k]=x.opts[0]});ED={i,c};$('#close').textContent=i<0?'조건 넣기':'확인';qSay()}
+let sNo=0,st;
+function qSay(){const c=ED.c,n=++sNo;$('#qt').innerHTML=`${c.not?'<em>제외</em> ':''}${txt(c)} <small class="num" id="qtn"></small>`;clearTimeout(st);st=setTimeout(async()=>{try{const r=await get('/api/search',{c:[c],mk:Q.mk});if(n===sNo&&$('#qtn'))$('#qtn').textContent=r.n.toLocaleString()+'개'}catch{}},200)}
+function qSet(k,v){const x=k==='ago'?{min:0,max:60}:CI[ED.c.id].ps.find(x=>x.k===k);v=Math.max(x.min,Math.min(x.max,v));if(k==='n'||k==='ago')v=Math.round(v);ED.c.p[k]=+v.toFixed(2)}
+function qDone(){if(!ED)return;const{i,c}=ED;ED=null;if(i<0)Q.c.push(c);else Q.c[i]=c;qDraw()}
+const qName=()=>{sheet('<h2>검색식 저장</h2><input id="qnm" maxlength="20" autocomplete="off" aria-label="검색식 이름" placeholder="검색식 이름"><p class="hint" style="margin:10px 0 4px">같은 이름이 있으면 덮어써요. 이 휴대폰에만 저장돼요.</p><button class="add press" data-qok="1">저장하기</button>');$('#qnm').value=PRE.some(x=>x[0]===Q.n)?Q.n+' 내 버전':Q.n};
+let tt;function toast(t,undo){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>${undo?'<button data-qu="1">되돌리기</button>':''}`;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),4000)}
+function qClick(b,d){
+ if(d.ql){if(d.ql==='new')Q={n:'새 검색식',c:[],mk:0};else{const i=+d.ql.slice(1);Q=d.ql[0]==='p'?{n:PRE[i][0],c:cp(PRE[i][1]),mk:0}:cp(SV[i])}qDraw()}
+ else if(d.qj){const c=Q.c[d.qj];c.j=c.j==='and'?'or':'and';qDraw()}
+ else if(d.qe)qEdit(+d.qe,cp(Q.c[d.qe]));
+ else if(d.qd){GONE=cp(Q);Q.c.splice(+d.qd,1);qDraw();toast('조건을 지웠어요',1)}
+ else if(d.qu){if(GONE)Q=GONE;GONE=null;$('#toast').classList.remove('on');qDraw()}
+ else if(d.qa)qAdd();
+ else if(d.qc){dlg.classList.remove('show');qEdit(-1,nw(d.qc))}
+ else if(d.qo){ED.c.p[d.qo]=d.ov;$$(`[data-qo="${d.qo}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));qSay()}
+ else if(d.qk){qSet(d.qk,+ED.c.p[d.qk]+ +d.by);$('#q_'+d.qk).value=ED.c.p[d.qk];qSay()}
+ else if(d.qnot){ED.c.not=!ED.c.not;b.setAttribute('aria-checked',ED.c.not);qSay()}
+ else if(d.qs)qName();
+ else if(d.qok){const n=$('#qnm').value.trim();if(!n)return $('#qnm').focus(),true;if(PRE.some(x=>x[0]===n)){$('#qnm').nextElementSibling.textContent='기본 검색식과 다른 이름으로 해주세요.';return true}Q.n=n;SV=SV.filter(x=>x.n!==n);SV.push(cp(Q));qDraw();shut();toast('저장했어요')}
+ else if(d.qx){const c=cp(Q);SV=SV.filter(x=>x.n!==Q.n);Q={n:'새 검색식',c:c.c,mk:c.mk};qDraw();toast('저장 목록에서 뺐어요. 조건은 남아 있어요')}
+ else return false;return true}
+let fNo=0,ft;
+function find(t){const n=++fNo;clearTimeout(ft);if(!t.trim()){$('#sl').innerHTML='';return}ft=setTimeout(async()=>{try{const r=await get('/api/find?q='+encodeURIComponent(t));if(n===fNo)$('#sl').innerHTML=r.rows.map(([s,m])=>`<button class="st press" data-s="${esc(s)}"><b>${esc(m)}</b><small>${esc(s)}</small></button>`).join('')||'<p class="nil" style="padding:12px 0">그 이름의 종목을 못 찾았어요.</p>'}catch{}},200)}
+document.addEventListener('change',e=>{const k=e.target.dataset?.qp;if(k&&ED){ED.c.p[k]=e.target.value;qSay()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='qf')qList(t.value);else if(t.id==='sq')find(t.value);else if(t.dataset?.qi&&ED){const v=parseFloat(t.value.replace(/,/g,''));if(!isNaN(v)){qSet(t.dataset.qi,v);qSay()}}});
+// 숫자를 직접 적고 나면 허용 범위로 맞춘 값을 보여준다
+document.addEventListener('focusout',e=>{const k=e.target.dataset?.qi;if(k&&ED)e.target.value=ED.c.p[k]});
+// ---------- 시작과 새로고침 ----------
+function fresh(){if(T===0)loadM();else if(T===1){loadT();loadN()}else if(T===3){loadM();if(!CAT)qInit();else if(!dlg.open&&M?.live)qRun()}}
+drawM();view(0);drawT();go(0);loadM();loadT();loadN();
+setInterval(fresh,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
+}
 </script></body></html>
