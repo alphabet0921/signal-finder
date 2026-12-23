@@ -1,40 +1,27 @@
 """종목 이름을 주면, 우리 규칙이 그 종목을 왜 골랐는지 또는 왜 뺐는지 보여준다.
 
 서버에서:  python why.py 비에이치아이 쿠콘 ...
-저장된 일봉만 읽는다(서버는 그대로 돌아간다). 유튜버가 본 종목과 우리 목록의 차이를 맞춰 볼 때 쓴다.
+서버가 저장해 둔 파일만 읽고 토스에는 접속하지 않는다. 유튜버가 본 종목과 우리 목록의 차이를 맞춰 볼 때 쓴다.
 """
 from __future__ import annotations
-import asyncio, difflib, os, sys
+import difflib, os, sys, time
 
 import daily, flows, market, morning, pre_rules, rules, themes, trade
-from toss import Toss
 
 DAYS = 5            # 최근 며칠을 하루씩 되감아 볼지
 RANK = {"r5": "5일 상승률", "r20": "20일 상승률", "amt": "거래대금", "x": "거래 배수", "big": "20일 최대 상승"}
 
 
-def env():
-    """서비스는 systemd 가 .env 를 넣어 주지만, 직접 실행할 때는 없어서 읽어 둔다."""
-    try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"), encoding="utf-8") as f:
-            for line in f:
-                k, eq, v = line.strip().partition("=")
-                if eq and not k.startswith("#"):
-                    os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
-    except OSError:
-        pass
-
-
-async def get_names():
-    toss = Toss(os.environ["TOSS_CLIENT_ID"], os.environ["TOSS_CLIENT_SECRET"])
-    try:
-        out = {}
-        for m in ("KOSPI", "KOSDAQ"):
-            for s in await toss.all_stocks(m):
-                out[s["symbol"]], market.markets[s["symbol"]] = s["name"], m
-        return out
-    finally:
-        await toss.http.aclose()
+def wait_names(sec=90):
+    """서버가 방금 켜졌으면 이름표를 만들 때까지 기다린다."""
+    for i in range(sec):
+        try:
+            return market.load_names()
+        except (OSError, ValueError):
+            if not i:
+                print("서버가 종목 이름을 받는 중이에요. 잠시만요.", flush=True)
+            time.sleep(1)
+    sys.exit("서버에서 종목 이름을 못 받았어요. 사이트가 열리는지 확인해 주세요.")
 
 
 def find(q, names):
@@ -117,7 +104,6 @@ def main(asked, names):
 
 
 if __name__ == "__main__":
-    env()
     if not os.path.exists(daily.PATH):
         sys.exit("아직 종목을 다 받지 못했어요. 시장 탭의 진행률이 끝난 뒤 다시 실행해 주세요.")
-    main(sys.argv[1:], asyncio.run(get_names()))
+    main(sys.argv[1:], wait_names())

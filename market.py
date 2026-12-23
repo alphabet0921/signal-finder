@@ -34,6 +34,21 @@ large: set[str] = set()            # 대형주: 코스피 시가총액 1~100위 
 state = {"at": None, "error": None, "key": None}
 
 
+def save_names(got):
+    """점검 도구(why.py)가 쓸 이름표. 토스는 접속 열쇠를 새로 받으면 앞의 것을 끊어서, 도구가 따로 접속하면 서버와 부딪힌다."""
+    path = os.path.join(os.path.dirname(PATH), "names.json")
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump({s: [n, markets.get(s)] for s, n in got.items()}, f, ensure_ascii=False)
+    os.replace(path + ".tmp", path)
+
+
+def load_names():
+    with open(os.path.join(os.path.dirname(PATH), "names.json"), encoding="utf-8") as f:
+        got = json.load(f)
+    markets.update({s: m for s, (_, m) in got.items()})
+    return {s: n for s, (n, _) in got.items()}
+
+
 def load():
     try:
         with open(PATH, encoding="utf-8") as f:

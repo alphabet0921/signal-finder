@@ -109,6 +109,7 @@ async def load_names(toss: Toss):
             for s in await toss.all_stocks(m):
                 names[s["symbol"]] = s["name"]
                 market.markets[s["symbol"]] = m
+        market.save_names(names)
 
 
 # 오늘 뜨거운 종목만 보면 거래가 줄며 조용히 눌리는 종목을 놓친다. 최근 1주~3개월에 돈이 몰렸던 종목까지 본다.

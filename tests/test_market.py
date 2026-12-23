@@ -222,6 +222,10 @@ def test_why_explains_each_stock(capsys):
     out = capsys.readouterr().out
     assert "# 비에이치아이" in out and "종베:" in out and "상장한 지 60일이 안 됨" in out and "# 이틀: 저장된 일봉이 없음" in out
     assert "? 하나에어로" in out and "한화에어로스페이스" in out
+    market.markets["000001"] = "KOSDAQ"
+    market.save_names({"000001": "비에이치아이"})
+    market.markets.clear()
+    assert why.wait_names(1) == {"000001": "비에이치아이"} and market.markets == {"000001": "KOSDAQ"}
     before = {k: list(b.c) for k, b in daily.data.items()}
     daily.data.clear()
     daily.load()
