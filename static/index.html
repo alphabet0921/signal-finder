@@ -202,13 +202,13 @@ const who=c=>c.startsWith('초절정')?'초절정':c.split(' ')[0];
 // 타법만 센다. 테마·수급 같은 보조 이유는 겹친 개수에 넣지 않는다
 const tags=w=>`<div class="tags">${w.length>1?`<span class="hot">타법 ${w.length}개 겹침</span>`:''}${w.map(x=>`<span><b>${who(x.channel)}</b> ${esc(x.name)}</span>`).join('')}</div>`;
 const head=(n,sub,p,c)=>`<div class="top"><div><b>${esc(n)}</b><small>${esc(sub)}</small></div><div class="r"><b class="num">${won(p)}원</b><small class="${cls(c)} num" style="font-weight:600">${pct(c)}</small></div></div>`;
-const sub=x=>[...(x.themes||[]).slice(0,2),x.cap?'시총 '+eok(x.cap):''].filter(Boolean).join(' · ');
+const sub=x=>[x.large?'대형주':'',...(x.themes||[]).slice(0,2),x.cap?'시총 '+eok(x.cap):''].filter(Boolean).join(' · ');
 const tCard=(x,l)=>`<button class="box card press" data-s="${esc(x.symbol)}">${head(x.stock,sub(x),x.price,x.change)}${chart(x.chart,[],130)}<p class="why">${esc(x.ways[0].core||x.ways[0].name)}</p>${tags(x.ways)}${lv(l)}</button>`;
 function drawT(){const wait=!TR?(tErr?LOST:'<p class="nil">불러오는 중이에요.</p>'):!TR.at?'<div class="box"><h2>아직 고른 종목이 없어요</h2><p class="txt" style="margin-top:6px">매일 저녁 7시에 골라요. 처음 켰을 때는 전 종목을 다 살펴본 뒤에 나와요.</p></div>':'';
  if(wait){$('#v1').innerHTML=$('#v3').innerHTML=wait;return}
  const N=TR.night,S=TR.swing,at=`${md(TR.day)} 장을 보고 골랐어요.`,weak=TR.mood==='약한 장'?'<div class="warn"><b>시장이 약한 날이에요</b>평소보다 적게 사거나 쉬어도 괜찮아요. 확실한 것만 남겼어요.</div>':'',err=(TR.error?`<p class="err">마지막 점검에서 오류가 났어요. ${esc(TR.error)}</p>`:'')+(TR.mock?'<p class="hint" style="margin:0 4px 10px">연습 데이터예요.</p>':'');
- $('#v1').innerHTML=(N.length?`<h2 class="big">살 만한 종목은 ${N.length}개예요</h2><p class="lead">${at} 저녁에 사서 다음 날 아침에 팔아요. 대형주는 빼고 골라요.</p>`:`<h2 class="big">확실한 종목이 없어요</h2><p class="lead">${at} 근거가 약한 날은 쉬는 게 나아요.</p>`)+err+weak+N.map(x=>tCard(x,[['고른 가격',won(x.price)],['손절선',won(x.stop),'dn'],['손절까지',pct(x.stop/x.price-1),'dn']])).join('');
- $('#v3').innerHTML=(S.length?`<h2 class="big">며칠 들고 갈 종목은 ${S.length}개예요</h2><p class="lead">${at} 2~5일 보고, 손절선은 종가로 확인해요. 대형주는 빼고 골라요.</p>`:`<h2 class="big">며칠 들고 갈 종목이 없어요</h2><p class="lead">${at} 다음 장을 기다려요.</p>`)+err+weak+S.map(x=>tCard(x,[['고른 가격',won(x.price)],['손절선',won(x.stop),'dn'],['1차 목표',won(x.target),'up']])).join('')}
+ $('#v1').innerHTML=(N.length?`<h2 class="big">살 만한 종목은 ${N.length}개예요</h2><p class="lead">${at} 저녁에 사서 다음 날 아침에 팔아요. 대형주는 뒤에 나와요.</p>`:`<h2 class="big">확실한 종목이 없어요</h2><p class="lead">${at} 근거가 약한 날은 쉬는 게 나아요.</p>`)+err+weak+N.map(x=>tCard(x,[['고른 가격',won(x.price)],['손절선',won(x.stop),'dn'],['손절까지',pct(x.stop/x.price-1),'dn']])).join('');
+ $('#v3').innerHTML=(S.length?`<h2 class="big">며칠 들고 갈 종목은 ${S.length}개예요</h2><p class="lead">${at} 2~5일 보고, 손절선은 종가로 확인해요. 대형주는 뒤에 나와요.</p>`:`<h2 class="big">며칠 들고 갈 종목이 없어요</h2><p class="lead">${at} 다음 장을 기다려요.</p>`)+err+weak+S.map(x=>tCard(x,[['고른 가격',won(x.price)],['손절선',won(x.stop),'dn'],['1차 목표',won(x.target),'up']])).join('')}
 const KD=['above','below','chase'],LV={above:'선 위에서 시작',below:'선 아래에서 시작',chase:'많이 떠서 시작',out:'손절선 이탈, 오늘은 빼기'};
 let seen=null;
 function drawN(){const e=$('#v2');if(!MN){e.innerHTML=nErr?LOST:'<p class="nil">불러오는 중이에요.</p>';return}

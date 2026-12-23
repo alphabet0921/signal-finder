@@ -1,9 +1,10 @@
 """매매 탭: 저녁 7시에 고르는 종가베팅 5개와 단기스윙.
 
 - 모든 종목은 초절정·주마카세 타법에 하나 이상 걸려 있어야 한다. 테마·수급은 보조 이유로만 쓰고 타법 개수에 넣지 않는다.
-- 두 사람은 최근에 거래가 터지며 크게 오른 종목(끼 있는 종목)의 눌림을 본다. 그래서 종가베팅은 그런 날이 있어야 하고, 스윙은 있으면 앞에 둔다.
-- 두 사람은 주로 중소형주를 사고판다. 그래서 대형주(코스피 시가총액 100위 안)는 빼고 고른다.
-- 외국인·기관 수급은 두 사람의 기준이 아니고 큰 회사가 유리해져서, 보여주기만 하고 점수에는 넣지 않는다.
+- 점수는 타법(하나에 2점), 자리(손절선까지의 거리, 종가 위치), 테마(주도 테마, 대장주)로만 매긴다.
+  외국인·기관 수급과 거래대금은 보여주기만 하고 점수에 넣지 않는다.
+- 대형주(코스피 시가총액 100위 안)는 빼지 않고 맨 뒤로 미룬다. 두 사람은 주로 중소형주를 사고판다.
+- 종가베팅은 최근에 거래가 터지며 크게 오른 날이 있는 종목의 눌림만 본다.
 - 종가베팅은 오늘 사서 내일 아침에 판다. 억지로 5개를 채우지 않는다.
 - 단기스윙은 2~5일 들고 1차 목표에서 나눠 판다.
 여기서 정한 숫자는 모두 [추정]이다.
@@ -20,7 +21,8 @@ PARAMS = {
     "amount": 2_000_000_000, "peak": 10_000_000_000,       # 오늘 20억 이상, 최근 20일 중 하루는 100억 이상. 눌림은 거래가 마르는 날이라 오늘 것만 보면 놓친다
     "spark": 0.12, "spark_vol": 5.0, "spark_night": 20, "spark_swing": 60,      # 하루 +12%, 평소 5배 거래가 터진 날을 며칠 전까지 찾을지
     "stop_far": 0.08,               # 손절선까지 8% 안
-    "need": 3.0,                    # 이 점수를 넘어야 '확실한' 자리
+    "need": 3.5,                    # 타법 하나(2점)라면 자리나 테마가 1.5점은 받쳐 줘야 '확실한' 자리
+    "tight": 0.03, "near": 0.05,    # 손절선이 3% 안이면 1점, 5% 안이면 0.5점
     "best": 5,
     "hot": 1.3,                     # 평소의 1.3배 넘게 돈이 들어온 테마만 힘을 보태는 이유로 쓴다
     "swing_stop": 0.12, "swing_gain": 0.05, "swing_rr": 1.2, "swing_max": 10,
@@ -29,7 +31,7 @@ PARAMS = {
 NIGHT = {"cjj_b", "cjj_c", "cjj_e", "jmk_b", "jmk_c", "jmk_g", "jmk_h", "jmk_i", "jmk_j", "jmk_k", "jmk_l", "jmk_o", "jmk_q"}
 SWING = {"cjj_c", "cjj_g", "pre_cjj_g", "jmk_c", "pre_jmk_c", "jmk_d", "jmk_f", "pre_jmk_f", "jmk_k", "jmk_l", "jmk_m", "pre_jmk_m",
          "jmk_n", "jmk_q", "jmk_r", "pre_jmk_r", "pre_jmk_a"}
-VER = 3         # 고르는 기준이 바뀌면 올린다. 그러면 저녁을 기다리지 않고 다시 고른다
+VER = 4         # 고르는 기준이 바뀌면 올린다. 그러면 저녁을 기다리지 않고 다시 고른다
 data = {"at": None, "day": "", "night": [], "swing": [], "past": [], "ver": VER}
 
 
@@ -58,15 +60,11 @@ def due(now):
 def helpers(sym, c, day):
     """타법 말고 힘을 보태는 이유: [[이름, 설명, 점수]]"""
     out, t = [], c[-1]
-    for th in (market.data["days"].get(day) or {}).get("th", []):
-        if th["x"] < PARAMS["hot"] or sym in market.BIG:
-            continue
-        row = next((s for s in th["st"] if s[0] == sym), None)
-        if row or sym in market.themes.data["members"].get(th["id"], ()):
-            lead = th["st"] and th["st"][0][0] == sym
-            out.append(["오늘 주도 테마 대장주" if lead else "오늘 주도 테마 안",
-                        f"{th['n']}에 평소의 {th['x']:.1f}배가 들어왔고 {th['cnt']}개 중 {th['up']}개가 올랐어요.", 1.5 if lead else 1.0])
-            break
+    got = market.theme_of(sym, day, PARAMS["hot"])
+    if got:
+        th, lead = got
+        out.append(["오늘 주도 테마 대장주" if lead else "오늘 주도 테마 안",
+                    f"{th['n']}에 평소의 {th['x']:.1f}배가 들어왔고 {th['cnt']}개 중 {th['up']}개가 올랐어요.", 1.5 if lead else 1.0])
     fl = flows.data["stocks"].get(sym, {})
     f, i = flows.streak(fl.get("f")), flows.streak(fl.get("i"))
     # 밤에 모은 수급이 오늘 것일 때만 쓴다
@@ -110,7 +108,7 @@ def core(rule):
 def card(sym, name, c, sigs, extra, stop, target, score):
     t = c[-1]
     return {"symbol": sym, "stock": name, "asof": t["t"], "price": t["c"], "change": t["c"] / c[-2]["c"] - 1, "stop": stop, "target": target,
-            "score": round(score, 1), "amount": t["c"] * t["v"], "chart": chart(c),
+            "score": round(score, 1), "large": sym in market.large, "amount": t["c"] * t["v"], "chart": chart(c),
             "ways": [{"rule": s.rule, "core": core(s.rule), "name": s.name, "channel": s.channel, "story": s.story, "sources": s.sources, "stop_rule": s.stop_rule, "take_rule": s.take_rule} for s in sigs],
             "extra": [e[:2] for e in extra]}
 
@@ -128,7 +126,7 @@ class Build:
         self.day = max(self.day, c[-1]["t"])
         t, P = c[-1], PARAMS
         change = t["c"] / c[-2]["c"] - 1
-        out = ("대형주" if sym in market.large else "걸린 타법 없음" if not sigs else "오늘 거래대금 부족" if t["c"] * t["v"] < P["amount"] else
+        out = ("걸린 타법 없음" if not sigs else "오늘 거래대금 부족" if t["c"] * t["v"] < P["amount"] else
                "최근 거래대금 부족" if max(x["c"] * x["v"] for x in c[-20:]) < P["peak"] else
                "투자유의" if flows.data["stocks"].get(sym, {}).get("risk") else
                "이미 크게 오름" if pre_rules.stage([s.rule for s in sigs], change) != "early" else "")
@@ -137,29 +135,37 @@ class Build:
         extra = helpers(sym, c, t["t"])
         plus = sum(e[2] for e in extra)
         told = lambda s: [["최근에 크게 터진 종목", f"{int(s[0]['t'][5:7])}월 {int(s[0]['t'][8:])}일에 평소의 {s[2]:.0f}배 거래로 {s[1] * 100:.0f}% 올랐어요.", 0]] if s else []
-        near = lambda got: max((s.stop for s in got if s.stop < t["c"]), default=None)
+        cut = lambda got: max((s.stop for s in got if s.stop < t["c"]), default=None)
+
+        def place(risk):
+            """자리: 손절선이 가까울수록 틀렸을 때 적게 잃는다."""
+            pts = 1.0 if risk <= P["tight"] else .5 if risk <= P["near"] else 0
+            return pts, [["손절선이 가까워요", f"틀려도 {risk * 100:.1f}%에서 정리할 수 있는 자리예요.", pts]] if pts else []
 
         got, hot = ways(sigs, NIGHT), spark(c, P["spark_night"])
-        stop, score = near(got), 2 * len(got) + plus
+        stop = cut(got)
+        pts, seat = place(1 - stop / t["c"]) if stop else (0, [])
+        score = 2 * len(got) + plus + pts
         night = ("종가베팅용 타법 아님" if not got else "최근 크게 터진 날 없음" if not hot else
                  "손절선이 멂" if not stop or 1 - stop / t["c"] > P["stop_far"] else f"점수 부족 {score:.1f}" if score < P["need"] else "")
         if not night:
-            self.night.append({**card(sym, name, c, got, told(hot) + extra, won(stop), None, score), "heat": round(hot[2], 1)})
+            self.night.append({**card(sym, name, c, got, told(hot) + seat + extra, won(stop), None, score), "risk": 1 - stop / t["c"]})
 
         got, hot = ways(sigs, SWING), spark(c, P["spark_swing"])
-        stop, high = near(got), max(x["h"] for x in c[-61:-1])
+        stop, high = cut(got), max(x["h"] for x in c[-61:-1])
         target = high if high > t["c"] * 1.04 else t["c"] * 1.1
         risk, gain = 1 - stop / t["c"] if stop else 1, target / t["c"] - 1
         swing = ("스윙용 타법 아님" if not got else "손절선이 멂" if risk > P["swing_stop"] else
                  "먹을 폭이 작음" if gain < P["swing_gain"] or gain < risk * P["swing_rr"] else "")
         if not swing:
-            self.swing.append({**card(sym, name, c, got, told(hot) + extra, won(stop), won(target), 2 * len(got) + plus + bool(hot)), "heat": round(hot[2], 1) if hot else 0})
+            pts, seat = place(risk)
+            self.swing.append({**card(sym, name, c, got, told(hot) + seat + extra, won(stop), won(target), 2 * len(got) + plus + pts), "risk": risk})
         return night, swing
 
     def finish(self, now):
         if not self.day:
             return
-        key = lambda x: (-x["score"], -x["heat"], -x["amount"])     # 거래대금을 앞에 두면 큰 회사만 올라온다
+        key = lambda x: (x["large"], -x["score"], x["risk"])        # 대형주는 뒤로, 점수가 같으면 손절선이 가까운 쪽 먼저
         night = sorted((x for x in self.night if x["asof"] == self.day), key=key)[:PARAMS["best"]]
         used = {x["symbol"] for x in night}
         swing = sorted((x for x in self.swing if x["asof"] == self.day and x["symbol"] not in used), key=key)[:PARAMS["swing_max"]]

@@ -178,28 +178,37 @@ def test_trade_wants_stock_that_burst():
         flows.data["stocks"][name] = {"f": [[k[-1]["t"], 5]], "i": [[k[-1]["t"], 5]]}
         b = trade.Build()
         b.feed(name, name, k, sigs)
-        assert all(x["heat"] for x in b.night) and (name == "끼" or not b.night)
+        assert all(x["extra"][0][0] == "최근에 크게 터진 종목" for x in b.night) and (name == "끼" or not b.night)
         assert not any(e[2] for e in trade.helpers(name, k, "") if "샀" in e[0] or "순매수" in e[0])
     trade.data.update(at="2099-01-01T19:00:00+09:00", ver=1)
     assert trade.due(dt.datetime(2026, 12, 23, 12, tzinfo=KST))          # 기준이 바뀌면 다시 고른다
 
 
-def test_large_caps_are_left_out():
-    """코스피 시총 100위 안만 대형주다. 코스닥은 커도 남긴다."""
+def test_large_caps_go_last():
+    """코스피 시총 100위 안은 빼지 않고 뒤로 미룬다. 코스닥은 커도 그대로 둔다."""
     syms = [f"{i:06d}" for i in range(150)]
     market.markets.update({s: "KOSPI" for s in syms}, 코스닥="KOSDAQ")
     themes.data["shares"].update({s: 1000 - i for i, s in enumerate(syms)}, 코스닥=10 ** 9)
     market.size_up({s: 100 for s in [*syms, "코스닥"]})
     assert set(syms[:100]) <= market.large and not {syms[100], "코스닥"} & market.large
-    c = [{**x, "v": x["v"] * 100} for x in server.fake_candles(3, "jmk_h")]
-    b, sigs = trade.Build(), pre_rules.run_all(c)
-    assert b.feed(syms[0], "큰회사", c, sigs) == ("대형주", "대형주") and not b.night + b.swing
-    assert b.feed(syms[120], "작은회사", c, sigs)[0] != "대형주"
-    market_picks = [{"symbol": syms[0]}, {"symbol": syms[120]}]
-    morning.data["picks"], old = market_picks, morning.data["picks"]
-    morning.drop(market.large)
-    left, morning.data["picks"] = morning.data["picks"], old
-    assert [p["symbol"] for p in left] == [syms[120]]
+    b, day = trade.Build(), "2026-12-23"
+    x = {"asof": day, "amount": 1}
+    b.day, b.night = day, [{**x, "symbol": "큰", "large": True, "score": 9, "risk": .01}, {**x, "symbol": "먼", "large": False, "score": 4, "risk": .06},
+                           {**x, "symbol": "가까운", "large": False, "score": 4, "risk": .02, "amount": 0}]
+    b.finish(dt.datetime(2026, 12, 23, 19, tzinfo=KST))
+    assert [p["symbol"] for p in trade.data["night"]] == ["가까운", "먼", "큰"]
+
+
+def test_morning_order_uses_method_place_theme():
+    market.data["days"]["d"] = {"th": [{"id": "1", "n": "로봇", "x": 2.0, "st": [["대장", "대장", .1, 1, 2]]}, {"id": "2", "n": "식품", "x": 1.0, "st": [["식품", "식품", 0, 1, 1]]}]}
+    themes.data["members"]["1"] = ["대장", "안"]
+    market.large.add("큰")
+    card = lambda s, score, stop=95: {"symbol": s, "score": score, "key": 100, "stop": stop, "why": [], "amount": 9e99 if s == "큰" else 1}
+    cards = [card("큰", 5), card("식품", 2), card("안", 2), card("대장", 2), card("가까운", 2, 98)]
+    for _ in range(2):          # 다시 줄 세워도 이유가 겹쳐 쌓이지 않는다
+        cards = morning.rank(cards, "d")
+        assert [c["symbol"] for c in cards] == ["대장", "안", "가까운", "식품", "큰"]
+        assert len(cards[0]["why"]) == 1 and not cards[3]["why"]
 
 
 def test_why_explains_each_stock(capsys):

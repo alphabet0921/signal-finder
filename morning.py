@@ -6,7 +6,7 @@
 from __future__ import annotations
 import datetime as dt, json, os
 
-import pre_rules, rules
+import market, pre_rules, rules
 
 PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "morning.json")
 PARAMS = {
@@ -176,9 +176,16 @@ def card(sym, name, c, p):
                       "ma": {k: v for k, v in ma.items() if any(v)}, "lines": [[key, "#191f28"], [stop, "#3182f6"]]}}
 
 
-def drop(syms):
-    """이미 만든 목록에서 뺀다."""
-    data["picks"] = [p for p in data["picks"] if p["symbol"] not in syms]
+def rank(cards, asof):
+    """타법과 자리 점수에 그날 주도 테마를 더해 줄 세운다. 대형주는 뒤로 미루고, 같으면 손절선이 가까운 쪽이 먼저다."""
+    for c in cards:
+        got = market.theme_of(c["symbol"], asof)
+        c["large"] = c["symbol"] in market.large
+        c["theme"] = 0 if not got else 1.5 if got[1] else 1
+        c["why"] = [w for w in c["why"] if not w.startswith("오늘 주도 테마")]
+        if got:
+            c["why"].append(f"오늘 주도 테마 {got[0]['n']}의 {'대장주예요' if got[1] else '종목이에요'}. 이 테마에 평소의 {got[0]['x']:.1f}배가 들어왔어요.")
+    return sorted(cards, key=lambda c: (c["large"], -c["score"] - c["theme"], 1 - c["stop"] / c["key"]))
 
 
 def result(p, x):
@@ -220,7 +227,7 @@ class Build:
         if not self.last:
             return False
         asof = self.last        # 뽑힌 종목이 없는 날도 날짜는 오늘로 넘어가야 한다
-        cards = sorted((c for c in self.cards if c["asof"] == asof), key=lambda c: (-c["score"], -c["amount"]))
+        cards = rank([c for c in self.cards if c["asof"] == asof], asof)
         if self.results and asof > data["asof"]:
             data["history"] = ([{"asof": data["asof"], "rows": self.results}] + data["history"])[:10]
         data.update(asof=asof, final=self.now.time() >= dt.time(20, 0) or asof < self.now.date().isoformat(), picks=cards, stats=self.stats, funnel=self.funnel)

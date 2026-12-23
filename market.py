@@ -30,7 +30,7 @@ data = {"days": {}, "flow": {"date": "", "KOSPI": [], "KOSDAQ": []}, "idx": {"KO
         "nets": {"KOSPI": [], "KOSDAQ": []}}       # nets: 최근 20일의 하루치 순매수, 오래된 날부터
 markets: dict[str, str] = {}        # 종목 -> KOSPI / KOSDAQ
 names: dict[str, str] = {}
-large: set[str] = set()            # 대형주: 코스피 시가총액 1~100위 (거래소의 대형주 기준). 매매 목록에서 뺀다
+large: set[str] = set()            # 대형주: 코스피 시가총액 1~100위 (거래소의 대형주 기준). 매매 목록에서 맨 뒤로 미룬다
 state = {"at": None, "error": None, "key": None}
 
 
@@ -154,6 +154,14 @@ def rebuild(now):
                 data["days"][day] = make(day, now)
     state["at"] = now.isoformat(timespec="seconds")
     return True
+
+
+def theme_of(sym, day, least=1.3):
+    """그날 돈이 몰린(평소의 least 배 이상) 주도 테마에 든 종목이면 (테마, 대장주인가). 순위가 앞선 테마부터 본다."""
+    for th in (data["days"].get(day) or {}).get("th", []):
+        if th["x"] >= least and sym not in BIG and (sym in themes.data["members"].get(th["id"], ()) or any(s[0] == sym for s in th["st"])):
+            return th, bool(th["st"]) and th["st"][0][0] == sym
+    return None
 
 
 def size_up(closes):

@@ -62,7 +62,7 @@ def explain(sym, name, c):
         sigs = pre_rules.run_all(d)
         night, swing = trade.Build().feed(sym, name, d, sigs)
         i = len(d) - 1
-        am = ("대형주" if sym in market.large else "상장 60일 미만" if len(d) < 60 else "거래 부족" if not morning.lively(d, i) else "급등 뒤 조용함 아님" if not morning.quiet(d, i) else
+        am = ("상장 60일 미만" if len(d) < 60 else "거래 부족" if not morning.lively(d, i) else "급등 뒤 조용함 아님" if not morning.quiet(d, i) else
               "선·손절 자리 없음" if not morning.levels(d) else "" if morning.pick(d) else "타법 안 맞음")
         out.append(f" {t['t'][5:]} {(t['c'] / p['c'] - 1) * 100:+.1f}% {t['c'] * t['v'] / 1e8:,.0f}억 x{feats(d)['x'] or 0:.1f} [{','.join(s.rule for s in sigs) or '-'}]"
                    f" 종베:{night or 'O'} / 스윙:{swing or 'O'} / 단타:{am or 'O'}")
@@ -113,7 +113,7 @@ def main(asked, names):
             continue
         f = feats(c)
         rank = " ".join(f"{n} {sum(v > f[k] for v in board[k]) + 1}위" for k, n in RANK.items() if f[k] is not None)
-        print(f"# {name} {len(c)}일치 | {rank}", shape(sym, c), *explain(sym, name, c), sep="\n")
+        print(f"# {name}{' (대형주)' if sym in market.large else ''} {len(c)}일치 | {rank}", shape(sym, c), *explain(sym, name, c), sep="\n")
 
 
 if __name__ == "__main__":
