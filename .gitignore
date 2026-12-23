@@ -9,3 +9,4 @@ market.json
 flows.json
 trade.json
 *.tmp
+auth.json

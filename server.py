@@ -7,14 +7,14 @@
 실행:  uvicorn server:app --host 0.0.0.0 --port 8000
 """
 from __future__ import annotations
-import asyncio, base64, datetime as dt, json, os, random, secrets, time
+import asyncio, datetime as dt, json, os, random, time
 from zoneinfo import ZoneInfo
 import httpx
 from fastapi import Body, FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, daily, flows, intraday, lessons, market, mock, morning, pre_rules, rules, screener, themes, trade
+import cases, daily, flows, intraday, lessons, lock, market, mock, morning, pre_rules, rules, screener, themes, trade
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -37,25 +37,61 @@ watch = intraday.Watch(names)
 watch.extra = lambda: [p["symbol"] for p in morning.data["picks"]]
 
 
-# ---------- 로그인(간단한 비밀번호) ----------
-# 바로가기 로고는 브라우저가 비밀번호 없이 가져가기도 해서 이 파일들만 열어 둔다
+# ---------- 잠금 (처음엔 비밀번호, 그다음부터 핀) ----------
+# 바로가기 로고는 브라우저가 로그인 없이 가져가기도 해서 이 파일들만 열어 둔다
 OPEN_FILES = {"/manifest.json": "manifest.json", **{f"/icon-{n}.png": f"icons/icon-{n}.png" for n in (180, 192, 512)}}
+OPEN_API = {f"/api/auth/{k}" for k in ("state", "password", "pin", "setpin")}
 
 
 @app.middleware("http")
 async def auth(request: Request, call_next):
-    if APP_PASSWORD and request.url.path not in OPEN_FILES:
-        h = request.headers.get("authorization", "")
-        ok = False
-        if h.startswith("Basic "):
-            try:
-                _, pw = base64.b64decode(h[6:]).decode().split(":", 1)
-                ok = secrets.compare_digest(pw, APP_PASSWORD)
-            except Exception:
-                ok = False
-        if not ok:
-            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="screener"'})
+    path = request.url.path
+    if APP_PASSWORD and path not in OPEN_FILES and path not in OPEN_API:
+        session = request.cookies.get("sf_s")
+        if not lock.alive(session) or lock.need(session, None):
+            if path == "/":
+                return FileResponse(os.path.join(HERE, "static", "lock.html"), headers={"Cache-Control": "no-store"})
+            return JSONResponse({"error": "잠겨 있어요.", "locked": True}, status_code=401)
     return await call_next(request)
+
+
+def cookie(res, request, name, value, days=None):
+    safe = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    res.set_cookie(name, value, max_age=days and days * 86400, httponly=True, samesite="lax", secure=safe, path="/")
+
+
+@app.get("/api/auth/state")
+def auth_state(request: Request):
+    return JSONResponse({"need": lock.need(request.cookies.get("sf_s"), request.cookies.get("sf_d")) if APP_PASSWORD else None}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/auth/password")
+def auth_password(request: Request, body: dict = Body(...)):
+    got = lock.by_password(body.get("password", ""), APP_PASSWORD, request.client.host if request.client else "") if APP_PASSWORD else None
+    if isinstance(got, tuple):
+        res = JSONResponse({"ok": True})
+        cookie(res, request, "sf_s", got[0])
+        cookie(res, request, "sf_d", got[1], days=365)
+        return res
+    if got:
+        return JSONResponse({"error": f"여러 번 틀려서 잠시 막혔어요. {-(-got // 60)}분 뒤에 다시 해 주세요."}, status_code=429)
+    return JSONResponse({"error": "비밀번호가 달라요."}, status_code=401)
+
+
+@app.post("/api/auth/pin")
+def auth_pin(request: Request, body: dict = Body(...)):
+    got = lock.by_pin(body.get("pin", ""), request.cookies.get("sf_d"))
+    if isinstance(got, str):
+        res = JSONResponse({"ok": True})
+        cookie(res, request, "sf_s", got)
+        return res
+    return JSONResponse({"left": got}, status_code=401)
+
+
+@app.post("/api/auth/setpin")
+def auth_setpin(request: Request, body: dict = Body(...)):
+    bad = lock.set_pin(body.get("pin"), request.cookies.get("sf_s"))
+    return JSONResponse({"error": bad} if bad else {"ok": True}, status_code=400 if bad else 200)
 
 
 # ---------- 시장 시간 ----------
@@ -573,6 +609,7 @@ tasks = []   # 참조를 잡아두지 않으면 돌던 작업이 사라질 수 �
 
 @app.on_event("startup")
 async def _start():
+    lock.load()
     if not MOCK:
         morning.load()
         load_signals()
@@ -751,7 +788,7 @@ def api_lessons():   # 첫 계산이 몇 초 걸릴 수 있어 스레드에서 �
 
 @app.get("/")
 async def index():
-    return FileResponse(os.path.join(HERE, "static", "index.html"), headers={"Cache-Control": "no-cache"})
+    return FileResponse(os.path.join(HERE, "static", "index.html"), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/study.js")
