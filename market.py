@@ -26,7 +26,8 @@ PARAMS = {
 # 장중에 '평소 하루'와 견주려면 그 시각까지 보통 얼마나 거래되는지가 필요하다. 어림한 값이다.
 PACE = ((540, .02), (550, .12), (570, .22), (600, .33), (660, .47), (720, .57), (780, .65), (840, .75), (900, .88), (930, 1.0))
 
-data = {"days": {}, "flow": {"date": "", "KOSPI": [], "KOSDAQ": []}, "idx": {"KOSPI": {}, "KOSDAQ": {}}}
+data = {"days": {}, "flow": {"date": "", "KOSPI": [], "KOSDAQ": []}, "idx": {"KOSPI": {}, "KOSDAQ": {}},
+        "nets": {"KOSPI": [], "KOSDAQ": []}}       # nets: 최근 20일의 하루치 순매수, 오래된 날부터
 markets: dict[str, str] = {}        # 종목 -> KOSPI / KOSDAQ
 names: dict[str, str] = {}
 state = {"at": None, "error": None, "key": None}
@@ -183,7 +184,7 @@ def view(now, live):
     return {"at": state["at"], "error": state["error"], "day": last, "live": live and last == now.date().isoformat(),
             "today": now.date().isoformat(), "now": days.get(last),
             "days": {d: [v["th"][0]["n"], v["th"][0]["x"], v["idx"][1]] if v["th"] else ["", 0, v["idx"][1]] for d, v in days.items()},
-            "flow": {"date": f["date"], "KOSPI": thin(f["KOSPI"]), "KOSDAQ": thin(f["KOSDAQ"])},
+            "flow": {"date": f["date"], "KOSPI": thin(f["KOSPI"]), "KOSDAQ": thin(f["KOSDAQ"]), "past": data["nets"]},
             "load": {k: daily.state[k] for k in ("busy", "done", "total")}}
 
 
@@ -210,7 +211,10 @@ async def loop(toss, ready):
                 for m, (day, p) in (await toss.index_prices()).items():
                     data["idx"][m][day] = p
                 for m in ("KOSPI", "KOSDAQ"):
-                    add_flow(m, await toss.index_flow(m))
+                    recs = await toss.index_flow(m)
+                    if recs:
+                        add_flow(m, recs[0])
+                        data["nets"][m] = [[d, *net] for d, _, net in reversed(recs)]
             if live and daily.data:
                 daily.apply_prices(await toss.prices(sorted(daily.data)), now)
                 if n % 2 == 0:

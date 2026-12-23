@@ -79,6 +79,9 @@ def fill(fake_candles):
             a, b = rnd.gauss(4e9, 3e10) / (1 + 4 * k), rnd.gauss(2e9, 2e10) / (1 + 4 * k)
             net = [round(net[0] - a - b), round(net[1] + a), round(net[2] + b)]
             f[m].append([f"{9 + t // 60:02d}:{t % 60:02d}", *net])
+        for d in days[-20:]:
+            a, b = rnd.gauss(0, 4e11) / (1 + 4 * k), rnd.gauss(0, 3e11) / (1 + 4 * k)
+            market.data["nets"][m].append([d.isoformat(), round(-a - b), round(a), round(b)])
     daily.state.update(at=now.isoformat(timespec="seconds"), ver=1)
     market.rebuild(now)
     flows.data.update(evening=now.isoformat(), morning=now.isoformat())

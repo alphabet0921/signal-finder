@@ -15,13 +15,14 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Pretendard,-app
 button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #90c2ff;outline-offset:2px}
 h1,h2,h3,p{margin:0}
-.wrap{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(124px + env(safe-area-inset-bottom))}
+.wrap{max-width:480px;min-height:100vh;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(124px + env(safe-area-inset-bottom))}
 .seg{position:relative;display:flex;background:#e5e8eb;border-radius:14px;padding:3px}
 .seg i{position:absolute;top:3px;bottom:3px;left:3px;background:#fff;border-radius:11px;box-shadow:0 1px 4px rgba(25,31,40,.1);transition:transform .38s var(--spring)}
 .seg button{position:relative;flex:1;min-height:44px;padding:0 13px;text-align:center;font-weight:600;color:var(--mut);white-space:nowrap;transition:color .2s}
 .seg button[aria-pressed=true]{color:var(--tx)}
 section{display:none}section.on{display:block;animation:in .34s var(--ease)}
-@keyframes in{from{opacity:0;transform:translateX(calc(var(--dir,1)*18px))}}
+/* 옆으로 밀면 화면 폭이 잠깐 넓어져 하단 메뉴까지 흔들린다. 그래서 흐려졌다 나타나기만 한다 */
+@keyframes in{from{opacity:0}}
 h1{font-size:27px;line-height:1.3;font-weight:700;letter-spacing:-.035em;margin:0 4px}
 .lead{margin:6px 4px 16px;color:var(--sub);font-size:15px}
 .box{background:#fff;border-radius:24px;padding:20px;margin-bottom:12px}
@@ -64,10 +65,9 @@ svg.ch{display:block;width:100%;height:auto;margin-top:12px}
 .deck .seg button{padding:0 2px;font-size:15px}
 .do{margin-top:10px;background:#e8f3ff;color:#123f86;border-radius:16px;padding:13px 15px;font-size:15px;min-height:96px}.do b{display:block;font-size:16px}
 .ico{flex:none;width:42px;height:42px;border-radius:14px;background:#e8f3ff;color:var(--blue);display:grid;place-items:center}.ico svg{width:22px;height:22px}
-nav{position:fixed;z-index:5;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 32px),420px);height:68px;transform:translateX(-50%);display:flex;padding:6px;border-radius:34px;background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 8px 28px rgba(25,31,40,.14),0 1px 3px rgba(25,31,40,.08);touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .4s var(--spring)}
-nav.hold{transform:translateX(-50%) scale(1.025)}
-#pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:28px;background:#e8f3ff;transition:transform .46s var(--spring),scale .3s var(--spring)}
-nav.drag #pill{transition:transform .08s linear,scale .3s var(--spring)}nav.hold #pill{scale:1.06 1.04}
+nav{position:fixed;z-index:5;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 32px),420px);height:68px;transform:translateX(-50%);display:flex;padding:6px;border-radius:34px;background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 8px 28px rgba(25,31,40,.14),0 1px 3px rgba(25,31,40,.08);touch-action:none;user-select:none;-webkit-user-select:none}
+#pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:28px;background:#e8f3ff;transition:transform .32s var(--ease)}
+nav.drag #pill{transition:transform .08s linear}
 nav button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--mut);border-radius:28px;transition:color .25s;touch-action:none}
 nav svg{width:24px;height:24px;transition:transform .42s var(--spring)}nav button.on{color:#1b64da}nav button.on svg{transform:translateY(-1px) scale(1.1)}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:480px;max-height:88dvh;border-radius:28px 28px 0 0;background:#fff;color:inherit;overflow:hidden;transform:translateY(100%);transition:transform .42s var(--ease)}
@@ -176,9 +176,10 @@ ${map()}<div class="box" id="cal"></div>
 <div class="fl"><div class="mt"><h2>누가 사고 있나요</h2>${M.live?'<span class="live"><i></i>실시간</span>':M.flow.date?`<span class="hint">${md(M.flow.date)}</span>`:''}</div>${seg('fm',[[0,'코스피'],[1,'코스닥']],FM)}<div id="fv"></div></div></div>`;setSeg($('#fm'),FM);cal();flow()}
 
 const WHO=[['개인','#d97706'],['외국인','#6741d9'],['기관','#0b8f6a']],mins=t=>+t.slice(0,2)*60+ +t.slice(3);
-function flow(){const a=M.flow[FM?'KOSDAQ':'KOSPI'],e=$('#fv');if(!a.length){e.innerHTML='<p class="nil">아직 들어온 수급 자료가 없어요.</p>';return}
- const l=a.at(-1).slice(1),W=318,H=112,z=a.flatMap(r=>r.slice(1)),mx=Math.max(...z,0),mn=Math.min(...z,0),Y=v=>6+(mx-v)/((mx-mn)||1)*(H-12),t0=mins(a[0][0]),t1=mins(a.at(-1)[0]),X=t=>(mins(t)-t0)/((t1-t0)||1)*(W-6);
- e.innerHTML=`<div class="who">${WHO.map(([n,c],i)=>`<div><span><i style="background:${c}"></i>${n}</span><b class="${cls(l[i])} num">${net(l[i])}</b></div>`).join('')}</div>${a.length<3?'<p class="hint">하루 흐름 선은 장이 열려 있는 동안 쌓여요.</p>':`<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%" role="img" aria-label="개인, 외국인, 기관 누적 순매수 흐름"><path d="M0 ${Y(0)}H${W}" stroke="#d1d6db" stroke-dasharray="3 4"/>${WHO.map(([,c],k)=>`<path d="${a.map((v,i)=>(i?'L':'M')+X(v[0]).toFixed(1)+' '+Y(v[k+1]).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/><circle cx="${W-6}" cy="${Y(l[k])}" r="3.5" fill="${c}"/>`).join('')}</svg><div class="tm num"><span>${a[0][0]}</span><span>${a.at(-1)[0]}</span></div>`}`}
+// 오늘 하루의 흐름을 그리고, 아직 점이 모자라면 최근 20일을 하루씩 더한 흐름을 그린다
+function flow(){const m=FM?'KOSDAQ':'KOSPI',t=M.flow[m],e=$('#fv');if(!t.length){e.innerHTML='<p class="nil">아직 들어온 수급 자료가 없어요.</p>';return}
+ const l=t.at(-1).slice(1),long=t.length<3,sum=[0,0,0],a=long?(M.flow.past?.[m]||[]).map(([d,...v])=>[d,...v.map((x,i)=>sum[i]+=x)]):t,n=a.length,end=a.at(-1)?.slice(1),W=318,H=112,z=a.flatMap(r=>r.slice(1)),mx=Math.max(...z,0),mn=Math.min(...z,0),Y=v=>6+(mx-v)/((mx-mn)||1)*(H-12),at=i=>long?i:mins(a[i][0]),X=i=>(at(i)-at(0))/((at(n-1)-at(0))||1)*(W-6),lab=x=>long?md(x):x;
+ e.innerHTML=`<div class="who">${WHO.map(([n,c],i)=>`<div><span><i style="background:${c}"></i>${n}</span><b class="${cls(l[i])} num">${net(l[i])}</b></div>`).join('')}</div>${n<2?'<p class="hint">흐름을 그릴 자료를 아직 받지 못했어요.</p>':`<p class="hint">${long?`최근 ${n}일 동안 산 금액에서 판 금액을 뺀 누적이에요. 장이 열리면 오늘 흐름으로 바뀌어요.`:'오늘 산 금액에서 판 금액을 뺀 누적이에요.'}</p><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%" role="img" aria-label="개인, 외국인, 기관 누적 순매수 흐름"><path d="M0 ${Y(0)}H${W}" stroke="#d1d6db" stroke-dasharray="3 4"/>${WHO.map(([,c],k)=>`<path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v[k+1]).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/><circle cx="${W-6}" cy="${Y(end[k])}" r="3.5" fill="${c}"/>`).join('')}</svg><div class="tm num"><span>${lab(a[0][0])}</span><span>${lab(a[n-1][0])}</span></div>`}`}
 // 달력: 자료가 있는 날만 누를 수 있고, 달이 바뀌면 새 달로 넘어간다
 const mi=d=>+d.slice(0,4)*12+ +d.slice(5,7)-1,iso=(y,m,i)=>`${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
 function cal(){const y=Math.floor(mo/12),m=mo%12,n=new Date(Date.UTC(y,m+1,0)).getUTCDate(),K=Object.keys(M.days).sort(),first=K[0],lo=mi(first),hiM=mi(M.today);let h='',lead=true;
@@ -259,17 +260,17 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b
  else if(g?.id==='qm'){Q.mk=+d.v;qDraw()}
  else if(g?.id==='fm'){FM=+d.v;setSeg(g,FM);flow()}
  else if(g&&/^c\d+$/.test(g.id))scn(g,+d.v)});
-// 하단 탭: 누르면 통통 튀고, 누른 채 밀면 파란 배경이 손가락을 따라온다
+// 하단 탭: 누른 채 밀면 파란 배경이 손가락을 따라온다
 const TB=[['시장','<path d="M3 17l6-6 4 4 8-8.500"/><path d="M15.500 6.500H21V12"/>'],['매매','<circle cx="12" cy="12" r="9"/><path d="M7.500 8.500l2.200 7L12 9.500l2.300 6 2.200-7M6.800 12h10.400"/>'],['공부방','<path d="M12 7c-2-1.700-5-2-9-2v13c4 0 7 .3 9 2 2-1.700 5-2 9-2V5c-4 0-7 .3-9 2zM12 7v13"/>'],['검색식','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M20 20l-4.700-4.700M8 9h5M8 12h3"/>']];
 const nav=$('nav'),pill=$('#pill'),pos=[0,0,0,0];nav.insertAdjacentHTML('beforeend',TB.map(([t,d])=>`<button>${I(d)}${t}</button>`).join(''));const nb=$$('button',nav);
 const lit=i=>nb.forEach((b,j)=>b.classList.toggle('on',j===i));
 function go(i){pill.style.transform=`translateX(${i*100}%)`;lit(i);nb.forEach((b,j)=>j===i?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(i===T&&$('section.on')){if(i===2)room(0);scrollTo({top:0,behavior:'smooth'});return}
- pos[T]=scrollY;document.body.style.setProperty('--dir',i>=T?1:-1);T=i;$$('section').forEach((s,j)=>s.classList.toggle('on',j===i));scrollTo(0,pos[i]);if(i===2&&!$('#r0').innerHTML)room(0);fresh()}
+ pos[T]=scrollY;T=i;$$('section').forEach((s,j)=>s.classList.toggle('on',j===i));scrollTo(0,pos[i]);if(i===2&&!$('#r0').innerHTML)room(0);fresh()}
 let dn=false,hv=0;const at=e=>{const r=nav.getBoundingClientRect(),w=(r.width-12)/4;return Math.max(0,Math.min(3,(e.clientX-r.left-6)/w-.5))},buzz=()=>{try{navigator.vibrate?.(6)}catch{}};
-nav.onpointerdown=e=>{if(e.button)return;dn=true;nav.setPointerCapture(e.pointerId);nav.classList.add('hold');hv=Math.round(at(e));pill.style.transform=`translateX(${hv*100}%)`;lit(hv);nav._x=e.clientX};
+nav.onpointerdown=e=>{if(e.button)return;dn=true;nav.setPointerCapture(e.pointerId);hv=Math.round(at(e));pill.style.transform=`translateX(${hv*100}%)`;lit(hv);nav._x=e.clientX};
 nav.onpointermove=e=>{if(!dn||(!nav.classList.contains('drag')&&Math.abs(e.clientX-nav._x)<8))return;nav.classList.add('drag');const p=at(e);pill.style.transform=`translateX(${p*100}%)`;const i=Math.round(p);if(i!==hv){hv=i;lit(i);buzz()}};
-nav.onpointerup=()=>{if(!dn)return;dn=false;nav.classList.remove('hold','drag');go(hv)};
-nav.onpointercancel=()=>{dn=false;nav.classList.remove('hold','drag');go(T)};
+nav.onpointerup=()=>{if(!dn)return;dn=false;nav.classList.remove('drag');go(hv)};
+nav.onpointercancel=()=>{dn=false;nav.classList.remove('drag');go(T)};
 nb.forEach((b,i)=>b.onclick=e=>{if(!e.detail)go(i)});
 function view(i){setSeg($('#tm'),i);[1,2,3].forEach(j=>$('#v'+j).hidden=j!==i+1);if(i===1)drawN()}
 // ---------- 검색식: 조건을 그리고/또는/제외로 묶으면 서버가 전 종목에서 찾는다 ----------
@@ -329,7 +330,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='qf')qList(t.va
 // 숫자를 직접 적고 나면 허용 범위로 맞춘 값을 보여준다
 document.addEventListener('focusout',e=>{const k=e.target.dataset?.qi;if(k&&ED)e.target.value=ED.c.p[k]});
 // ---------- 시작과 새로고침 ----------
-function fresh(){if(T===0)loadM();else if(T===1){loadT();loadN()}else if(T===3){if(!CAT)qInit();else if(!dlg.open&&M?.live)qRun()}}
+function fresh(){if(T===0)loadM();else if(T===1){loadT();loadN()}else if(T===3){loadM();if(!CAT)qInit();else if(!dlg.open&&M?.live)qRun()}}
 drawM();view(0);drawT();go(0);loadM();loadT();loadN();
 setInterval(fresh,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 }

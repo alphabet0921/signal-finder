@@ -144,12 +144,10 @@ class Toss:
         return {x["timestamp"][:10]: float(x["closePrice"]) for x in res["candles"]}
 
     async def index_flow(self, symbol):
-        """오늘까지 가장 최근 기록 하나: (날짜, 갱신 시각, [개인, 외국인, 기관] 순매수 금액)"""
-        res = await self.get(f"/api/v1/market-indicators/{symbol}/investor-trading", "index", interval="1d", count=1)
-        if not res["records"]:
-            return None
-        r = res["records"][0]
-        return r["date"], r["updatedAt"], [int(r[k]["buyAmount"]) - int(r[k]["sellAmount"]) for k in ("individual", "foreigner", "institution")]
+        """최근 20일, 최신순: [(날짜, 갱신 시각, [개인, 외국인, 기관] 순매수 금액)]"""
+        res = await self.get(f"/api/v1/market-indicators/{symbol}/investor-trading", "index", interval="1d", count=20)
+        return [(r["date"], r["updatedAt"], [int(r[k]["buyAmount"]) - int(r[k]["sellAmount"]) for k in ("individual", "foreigner", "institution")])
+                for r in res["records"]]
 
     async def stock_records(self, symbol, kind, count):
         """kind: investor-trading, program-trades, short-selling, credit-trades. 최신순."""

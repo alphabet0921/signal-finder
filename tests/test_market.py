@@ -119,6 +119,33 @@ def test_pace_and_flow():
     assert len(market.data["flow"]["KOSPI"]) == 1       # 새 날이면 비우고 시작
 
 
+def test_flow_history_order():
+    """토스는 최신순으로 준다. 화면에는 오래된 날부터 그린다."""
+    import asyncio, toss
+    side = lambda b, s: {"buyAmount": str(b), "sellAmount": str(s)}
+    rec = lambda d, n: {"date": d, "updatedAt": d + "T15:40:00+09:00", "individual": side(n, 0), "foreigner": side(0, n), "institution": side(5, 5)}
+
+    class Fake:
+        async def get(self, *a, **k):
+            return {"records": [rec("2026-12-23", 7), rec("2026-12-22", 3)]}
+        async def index_prices(self):
+            return {}
+        index_flow = toss.Toss.index_flow
+
+    async def once():
+        async def ready():
+            market.state["at"] = None
+        market.data["nets"]["KOSPI"] = []
+        t = asyncio.create_task(market.loop(Fake(), ready))
+        while not market.data["nets"]["KOSPI"] and not t.done():
+            await asyncio.sleep(.01)
+        t.cancel()
+    Fake.index_days = lambda self, *a: asyncio.sleep(0, {})
+    asyncio.run(asyncio.wait_for(once(), 5))
+    assert market.data["nets"]["KOSPI"] == [["2026-12-22", 3, -3, 0], ["2026-12-23", 7, -7, 0]]
+    assert market.data["flow"]["KOSPI"][-1] == ["15:40", 7, -7, 0]
+
+
 def test_trade_needs_method_and_caps_at_five():
     b = trade.Build()
     now = dt.datetime(2026, 12, 23, 19, 5, tzinfo=KST)
