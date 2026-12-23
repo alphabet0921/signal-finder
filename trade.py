@@ -121,35 +121,39 @@ class Build:
         self.night, self.swing, self.day = [], [], ""
 
     def feed(self, sym, name, c, sigs):
+        """후보면 담는다. 돌려주는 값은 (종가베팅, 단기스윙)에서 빠진 이유이고, 담겼으면 빈 글자다."""
         if len(c) < 60:
-            return
+            return ("상장한 지 60일이 안 됨",) * 2
         self.day = max(self.day, c[-1]["t"])
         t, P = c[-1], PARAMS
-        if not sigs or t["c"] * t["v"] < P["amount"] or max(x["c"] * x["v"] for x in c[-20:]) < P["peak"] or flows.data["stocks"].get(sym, {}).get("risk"):
-            return
         change = t["c"] / c[-2]["c"] - 1
-        if pre_rules.stage([s.rule for s in sigs], change) != "early":      # 이미 크게 오른 종목은 늦었다
-            return
+        out = ("걸린 타법 없음" if not sigs else "오늘 거래대금 부족" if t["c"] * t["v"] < P["amount"] else
+               "최근 거래대금 부족" if max(x["c"] * x["v"] for x in c[-20:]) < P["peak"] else
+               "투자유의" if flows.data["stocks"].get(sym, {}).get("risk") else
+               "이미 크게 오름" if pre_rules.stage([s.rule for s in sigs], change) != "early" else "")
+        if out:
+            return out, out
         extra = helpers(sym, c, t["t"])
         plus = sum(e[2] for e in extra)
         told = lambda s: [["최근에 크게 터진 종목", f"{int(s[0]['t'][5:7])}월 {int(s[0]['t'][8:])}일에 평소의 {s[2]:.0f}배 거래로 {s[1] * 100:.0f}% 올랐어요.", 0]] if s else []
-        hot = spark(c, P["spark_night"])
-        got = ways(sigs, NIGHT) if hot else []
-        if got:
-            stop = max((s.stop for s in got if s.stop < t["c"]), default=None)
-            if stop and 1 - stop / t["c"] <= P["stop_far"]:
-                score = 2 * len(got) + plus
-                if score >= P["need"]:
-                    self.night.append({**card(sym, name, c, got, told(hot) + extra, won(stop), None, score), "heat": round(hot[2], 1)})
+        near = lambda got: max((s.stop for s in got if s.stop < t["c"]), default=None)
+
+        got, hot = ways(sigs, NIGHT), spark(c, P["spark_night"])
+        stop, score = near(got), 2 * len(got) + plus
+        night = ("종가베팅용 타법 아님" if not got else "최근 크게 터진 날 없음" if not hot else
+                 "손절선이 멂" if not stop or 1 - stop / t["c"] > P["stop_far"] else f"점수 부족 {score:.1f}" if score < P["need"] else "")
+        if not night:
+            self.night.append({**card(sym, name, c, got, told(hot) + extra, won(stop), None, score), "heat": round(hot[2], 1)})
+
         got, hot = ways(sigs, SWING), spark(c, P["spark_swing"])
-        if got:
-            stop = max((s.stop for s in got if s.stop < t["c"]), default=None)
-            high = max(x["h"] for x in c[-61:-1])
-            target = high if high > t["c"] * 1.04 else t["c"] * 1.1
-            risk = 1 - stop / t["c"] if stop else 1
-            gain = target / t["c"] - 1
-            if risk <= P["swing_stop"] and gain >= P["swing_gain"] and gain >= risk * P["swing_rr"]:
-                self.swing.append({**card(sym, name, c, got, told(hot) + extra, won(stop), won(target), 2 * len(got) + plus + bool(hot)), "heat": round(hot[2], 1) if hot else 0})
+        stop, high = near(got), max(x["h"] for x in c[-61:-1])
+        target = high if high > t["c"] * 1.04 else t["c"] * 1.1
+        risk, gain = 1 - stop / t["c"] if stop else 1, target / t["c"] - 1
+        swing = ("스윙용 타법 아님" if not got else "손절선이 멂" if risk > P["swing_stop"] else
+                 "먹을 폭이 작음" if gain < P["swing_gain"] or gain < risk * P["swing_rr"] else "")
+        if not swing:
+            self.swing.append({**card(sym, name, c, got, told(hot) + extra, won(stop), won(target), 2 * len(got) + plus + bool(hot)), "heat": round(hot[2], 1) if hot else 0})
+        return night, swing
 
     def finish(self, now):
         if not self.day:

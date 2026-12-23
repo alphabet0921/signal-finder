@@ -52,20 +52,26 @@ state = {"at": None, "ver": 0, "busy": False, "done": 0, "total": 0}
 _lock = asyncio.Lock()
 
 
+def stored():
+    """저장된 파일을 한 종목씩 읽는다. 먼저 받은 시각을 내놓고, 그다음부터 (종목, Bars)."""
+    with open(PATH, "rb") as f:
+        if f.read(4) != MAGIC:
+            raise ValueError("daily.bin")
+        head = json.loads(f.read(struct.unpack("<I", f.read(4))[0]))
+        yield head["at"]
+        for sym, n in head["syms"]:
+            b = Bars()
+            for k, _ in FIELDS:
+                getattr(b, k).fromfile(f, n)
+            yield sym, b
+
+
 def load():
     try:
-        with open(PATH, "rb") as f:
-            if f.read(4) != MAGIC:
-                return
-            head = json.loads(f.read(struct.unpack("<I", f.read(4))[0]))
-            got = {}
-            for sym, n in head["syms"]:
-                b = Bars()
-                for k, t in FIELDS:
-                    getattr(b, k).fromfile(f, n)
-                got[sym] = b
-        data.update(got)
-        state["at"] = head["at"]
+        it = stored()
+        at = next(it)
+        data.update(dict(it))
+        state["at"] = at
         state["ver"] += 1
     except (OSError, ValueError, KeyError, EOFError, struct.error):
         pass                    # 파일이 깨졌으면 처음부터 다시 받는다

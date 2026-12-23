@@ -184,6 +184,23 @@ def test_trade_wants_stock_that_burst():
     assert trade.due(dt.datetime(2026, 12, 23, 12, tzinfo=KST))          # 기준이 바뀌면 다시 고른다
 
 
+def test_why_explains_each_stock(capsys):
+    """이름으로 찾고, 저장 파일만 읽어 목록에서 빠진 이유를 말한다. 갓 상장한 종목에서도 멈추지 않는다."""
+    import why
+    c = [{**x, "v": x["v"] * 100} for x in server.fake_candles(3, "jmk_h")]
+    daily.data.update({"000001": daily.Bars(c), "000002": daily.Bars(c[-12:]), "000003": daily.Bars(c[-2:])})
+    daily.state["at"] = "2026-12-23T18:00:00+09:00"
+    daily.save()
+    why.main(["비에이치아이", "새내기", "이틀", "하나에어로"], {"000001": "비에이치아이", "000002": "새내기바이오", "000003": "이틀", "000004": "한화에어로스페이스"})
+    out = capsys.readouterr().out
+    assert "# 비에이치아이" in out and "종베:" in out and "상장한 지 60일이 안 됨" in out and "# 이틀: 저장된 일봉이 없음" in out
+    assert "? 하나에어로" in out and "한화에어로스페이스" in out
+    before = {k: list(b.c) for k, b in daily.data.items()}
+    daily.data.clear()
+    daily.load()
+    assert {k: list(b.c) for k, b in daily.data.items()} == before
+
+
 def test_trade_due_once_an_evening():
     at = lambda d, h, m=0: dt.datetime(2026, 12, d, h, m, tzinfo=KST)
     assert trade.due(at(23, 1))
