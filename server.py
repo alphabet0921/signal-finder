@@ -14,7 +14,7 @@ from fastapi import Body, FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, daily, flows, intraday, lessons, lock, market, mock, morning, pre_rules, rules, screener, themes, trade
+import cases, daily, drill, flows, intraday, lessons, lock, market, mock, morning, paper, pre_rules, rules, screener, themes, trade
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -657,7 +657,7 @@ async def api_morning():
 async def api_waves(past: str = ""):
     """5분봉 3파 자리. past=ride|break 이면 오늘 나온 그 종류 자리의 결과."""
     return JSONResponse({"mock": MOCK, "day": watch.day, "scanned_at": watch.scanned_at, "error": watch.error, "busy": watch.busy,
-                         "universe": len(watch.bars), "n_past": {k: watch.count(k) for k in intraday.NAMES},
+                         "universe": len(watch.bars), "box": [themes.tag(c) for c in watch.box_cards()], "n_past": {k: watch.count(k) for k in intraday.NAMES},
                          "cards": [themes.tag(c) for c in (watch.history(past) if past in intraday.NAMES else watch.current())]})
 
 
@@ -786,6 +786,43 @@ async def api_check(q: str):
 @app.get("/api/cases")
 async def api_cases():
     return JSONResponse({"mock": MOCK, "cases": pool.pick(5), "guide": cases.GUIDE})
+
+
+@app.get("/api/drill")
+def api_drill():   # 여러 종목을 되감아 보느라 잠깐 걸려 async 를 쓰지 않는다
+    return JSONResponse({"mock": MOCK, "cases": drill.make(dict(watch.bars), dict(names))})
+
+
+paper_cache: dict[tuple, tuple] = {}
+
+
+async def paper_minutes(sym, tf):
+    """5초마다 여러 화면이 물어도 토스에는 4초에 한 번만 묻는다."""
+    at, m1 = paper_cache.get((sym, tf), (0, None))
+    if time.monotonic() - at > 4:
+        m1 = await toss_client.minute_candles(sym, tf * 120)
+        paper_cache[sym, tf] = (time.monotonic(), m1)
+    return m1
+
+
+@app.get("/api/paper/{sym}")
+async def api_paper(sym: str, tf: int = 1):
+    """가상 매매 화면의 분봉과 지금 가격."""
+    tf = tf if tf in paper.TFS else 1
+    if sym not in names:
+        return JSONResponse({"error": "모르는 종목이에요."}, status_code=404)
+    now = dt.datetime.now(KST)
+    try:
+        m1 = await paper_minutes(sym, tf) if toss_client else paper.split(watch.bars.get(sym, []))
+    except (httpx.HTTPError, KeyError, ValueError):
+        return JSONResponse({"error": "지금은 가격을 못 받았어요."}, status_code=502)
+    c = paper.resample(m1, tf)
+    if not c:
+        return JSONResponse({"error": "아직 분봉이 없어요."}, status_code=404)
+    last = dt.datetime.fromisoformat(m1[-1]["t"]).replace(tzinfo=None)
+    live = MOCK or (market_open(now) and now.replace(tzinfo=None) - last < dt.timedelta(minutes=5))
+    return JSONResponse({"mock": MOCK, "symbol": sym, "name": names[sym], "price": c[-1]["c"], "at": last.strftime("%H:%M"),
+                         "live": live, "chart": paper.view(c)})
 
 
 @app.get("/api/lessons")
