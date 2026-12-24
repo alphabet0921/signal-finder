@@ -607,7 +607,7 @@ async def theme_loop():
 async def warm():
     """5분봉 결과를 검색식에서도 쓸 수 있게 같은 자료를 가리켜 둔다."""
     while True:
-        screener.pool.update(bars=watch.bars, now=set(watch.now), at=watch.scanned_at)
+        screener.pool.update(bars=watch.bars, m1=watch.m1, now=set(watch.now), at=watch.scanned_at)
         await asyncio.sleep(20)
 
 

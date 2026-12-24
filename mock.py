@@ -112,6 +112,7 @@ def waves(w):
     """5분봉 연습 자료를 일봉이 있는 연습 종목에 옮겨 붙인다."""
     to = dict(zip(list(w.bars), [s for s in daily.data if s not in market.BIG][::4]))
     w.bars = {to.get(k, k): v for k, v in w.bars.items()}
+    w.m1 = {to.get(k, k): v for k, v in w.m1.items()}
     w.base = {to.get(k, k): v for k, v in w.base.items()}
     w.now = {to.get(k, k): v for k, v in w.now.items()}
     w.past = {(to.get(k[0], k[0]), *k[1:]): v for k, v in w.past.items()}

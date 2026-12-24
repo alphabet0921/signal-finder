@@ -2,7 +2,7 @@
 import asyncio, datetime as dt, os, sys
 import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import daily, flows, market, morning, pre_rules, screener, server, themes, trade
+import daily, flows, market, minutes, morning, pre_rules, screener, server, themes, trade
 from daily import KST
 
 DAYS = [d.isoformat() for d in (dt.date(2026, 9, 1) + dt.timedelta(days=i) for i in range(113)) if d.weekday() < 5]   # 마지막 날 12/22
@@ -298,3 +298,62 @@ def test_every_condition_runs():
         assert yes <= known
         if g in screener.AGO:
             assert known == {"A", "B", "C"}, cid        # 일봉 조건은 자료가 충분하면 모두 판단한다
+
+
+def ones(closes, day="2026-12-24", start=540):
+    """09:00 부터 1분마다 한 봉. 토스처럼 시각은 봉이 끝나는 때다."""
+    out, p = [], closes[0]
+    for i, c in enumerate(closes):
+        k = start + i + 1
+        out.append({"t": f"{day}T{k // 60:02d}:{k % 60:02d}:00+09:00", "o": p, "h": max(p, c) + 1, "l": min(p, c) - 1, "c": c, "v": 10.0 + i})
+        p = c
+    return out
+
+
+def test_minutes_group_and_join():
+    rows = ones([100 + i for i in range(12)])
+    b = minutes.pack(rows)
+    g = minutes.group(b, 5)
+    assert [d % 1440 for d in g.d] == [540, 545, 550] and list(g.c) == [104, 109, 111] and list(g.h) == [105, 110, 112]
+    assert g.o[1] == 104 and g.v[0] == sum(range(10, 15)) and minutes.group(b, 1) is b and list(minutes.group(b, 60).d) == [b.d[0]]
+    # 새 구간이 겹치는 봉을 덮고, 옛 구간은 앞에 붙는다
+    late = minutes.pack([{**rows[-1], "c": 500}] + ones([7], start=552))
+    j = minutes.join(minutes.join(minutes.pack(rows[4:]), late), minutes.pack(rows[:4]))
+    assert list(j.d) == list(range(b.d[0], b.d[0] + 13)) and list(j.c)[-2:] == [500, 7] and j.c[0] == 100
+    assert minutes.join(None, b) is b and minutes.join(b, minutes.pack([])) is b
+
+
+def test_search_on_minute_bars():
+    up, flat = [100.0] * 100 + [100 + i for i in range(1, 21)], [100.0] * 120
+    for s, c in (("U", up), ("F", flat)):
+        daily.data[s] = daily.Bars(bars())
+        screener.pool["m1"][s] = minutes.pack(ones(c))
+    daily.data["N"] = daily.Bars(bars())                                  # 분봉 후보가 아닌 종목
+    screener.pool["m1"]["옛날"] = minutes.pack(ones(up, day="2026-12-23"))
+    screener.pool["at"] = "1"
+    rise = {"id": "cum", "tf": 5, "p": {"n": 4, "a": 10, "b": 50}}
+    got = lambda *c: {r["s"] for r in screener.search(list(c))["rows"]}
+    assert got(rise) == {"U"} and got({**rise, "not": True}) == {"F"} and got({**rise, "tf": 0}) == set()
+    assert got({"id": "slp", "tf": 5, "p": {"m": "10", "w": "상승"}}, {"id": "prc", "p": {"a": 0, "b": 1e7}}) == {"U"}      # 분봉과 일봉을 섞는다
+    r = screener.search([rise, {"id": "ma", "tf": 60, "p": {"m": "20"}}])
+    assert r["pool"] == 2 and r["lack"] == [False, True] and screener.search([{"id": "prc"}])["pool"] is None
+
+
+def test_minute_conditions_clean_and_wording():
+    c = screener.clean([{"id": "amt", "tf": 5}, {"id": "amt"}, {"id": "lim", "tf": 5}, {"id": "frn", "tf": 5}, {"id": "chg", "tf": 7}, {"id": "chg", "tf": [5]}, {"id": "chg", "tf": True}])
+    assert [x["tf"] for x in c][:5] == [5, 0, 0, 0, 0] and c[0]["p"]["a"] == 10 and c[1]["p"]["a"] == 1000
+    for g, L in screener.meta()["groups"]:
+        for x in L:
+            if x["min"]:
+                assert "일선" not in x["min"]["tx"] and "}일" not in x["min"]["tx"] and "전날" not in x["min"]["tx"] + x["min"]["n"], x["id"]
+                assert all(p.get("unit") != "일" and ("opts" in p or p["min"] <= p["def"] <= p["max"]) for p in x["min"]["ps"])
+
+
+def test_every_condition_runs_on_minutes():
+    import random
+    rnd = random.Random(1)
+    screener.pool["m1"]["A"] = minutes.pack([x for d in ("21", "22", "23", "24") for x in ones([100 + rnd.random() for _ in range(600)], day=f"2026-12-{d}")])
+    env = screener.make_env()
+    for cid in filter(screener.can_min, screener.BY):
+        cond = screener.clean([{"id": cid, "tf": 3, **({"p": {"m": "20"}} if cid not in ("gc",) else {})}])[0]
+        assert screener.match(cond, env)[1] == {"A"}, cid

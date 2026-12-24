@@ -96,6 +96,12 @@ class Toss:
                 break
         return [out[k] for k in sorted(out)]
 
+    async def older_minutes(self, symbol, before):
+        """before 보다 앞선 1분봉 한 쪽(최대 200개, 오래된 것 -> 최신)."""
+        res = await self.get("/api/v1/candles", "chart", symbol=symbol, interval="1m", count=200, before=before)
+        return sorted(({"t": x["timestamp"], "o": float(x["openPrice"]), "h": float(x["highPrice"]), "l": float(x["lowPrice"]),
+                        "c": float(x["closePrice"]), "v": float(x["volume"])} for x in res["candles"]), key=lambda x: x["t"])
+
     async def rankings(self, type_, duration="realtime", count=100):
         res = await self.get("/api/v1/rankings", "rank", type=type_, marketCountry="KR",
                              duration=duration, count=count, excludeInvestmentCaution="true")

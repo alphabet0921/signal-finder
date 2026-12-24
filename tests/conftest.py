@@ -20,4 +20,6 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(trade, "data", {"at": None, "day": "", "night": [], "swing": [], "past": [], "ver": trade.VER})
     monkeypatch.setattr(screener, "hits", {})
     monkeypatch.setattr(daily, "_days", {"key": None, "out": []})
+    monkeypatch.setattr(screener, "pool", {"bars": {}, "now": {}, "m1": {}})
     screener._cache.clear()
+    screener._mins.clear()

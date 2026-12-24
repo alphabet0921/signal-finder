@@ -2,14 +2,15 @@
 
 조건 하나 = 이름, 언제 값이 바뀌는지, 고를 값, 화면에 보일 문장, 검사 함수.
 화면은 이 목록을 그대로 받아 그리므로 조건을 늘리려면 여기만 고치면 된다.
+가격·거래량·이평선·캔들·보조지표 조건은 일봉 대신 분봉으로도 본다. 같은 검사 함수에 분봉 묶음을 넣으면 된다.
 검사 함수는 (종목 X, 값 p)를 받아 True/False 를 돌려준다. 자료가 모자라면 예외가 나고, 그 종목은 '제외' 조건에서도 빠진다.
 """
 from __future__ import annotations
-import json
+import json, re
 from collections import OrderedDict
 from math import sqrt
 
-import daily, flows, market, rules, themes, wave
+import daily, flows, market, minutes, rules, themes, wave
 from daily import Bars
 
 MAX = 20
@@ -72,7 +73,7 @@ def ema(a, n):
 
 
 def macd(x, p):
-    c = x.last("c", 160)
+    c = x.last("c", max(60, min(160, x.e)))        # 분봉은 160개가 안 될 수 있다
     d = [a - b for a, b in zip(ema(c, 12), ema(c, 26))]
     h = [a - b for a, b in zip(d, ema(d, 9))]
     g = 1 if p["w"] == "골든크로스" else -1
@@ -268,15 +269,49 @@ CAT = [
 ]
 AGO = {"가격", "거래량·거래대금", "이동평균선", "캔들", "보조지표"}      # '며칠 전 기준'을 쓸 수 있는 묶음
 BY = {c[0]: (g, c) for g, L in CAT for c in L}
+DAY_ONLY = {"rk", "prc", "gap", "lim"}                                  # 분봉으로 보면 뜻이 없거나 일봉과 같은 조건
+# 분봉은 봉 하나의 움직임이 작아서 처음 값, 한 번에 바뀌는 폭, 최솟값을 따로 둔다
+SMALL = {
+    "chg": {"a": (1, .5, -30), "b": (30, .5, -30)}, "cum": {"a": (2, .5, -90), "b": (30, 1, -90)},
+    "drw": {"a": (1, .5, 0), "b": (5, .5, 0)}, "ris": {"a": (1, .5, 0), "b": (5, .5, 0)}, "box": {"a": (2, .5, .1)},
+    "amt": {"a": (10, 5, 0)}, "vx": {"a": (3, .5, 0)}, "mn": {"m": "20", "a": (.5, .1, .1)}, "brk": {"m": "20"}, "cv": {"a": (1, .5, .1)},
+    "big": {"a": (2, .5, .1)}, "doj": {"a": (.1, .1, .1)}, "dis": {"a": (99, .5, 0), "b": (101, .5, 0)},
+}
+
+
+def bong(t):
+    """일봉 문장을 분봉 문장으로: '20일선' -> '20선', '{n}일' -> '{n}봉', '전날' -> '앞 봉'"""
+    t = t.replace("일선", "선").replace("전날 봉", "앞 봉").replace("전날", "앞 봉")
+    return re.sub(r"(\{n\}|\b20)일", r"\1봉", t)
+
+
+def params(c, tf):
+    """조건 창에 보일 값들. 분봉이면 단위와 처음 값이 다르다."""
+    if not tf:
+        return c[3]
+    out = []
+    for x in c[3]:
+        v = SMALL.get(c[0], {}).get(x["k"])
+        x = {**x, **({"unit": "봉"} if x.get("unit") == "일" else {})}
+        if isinstance(v, tuple):
+            x.update({"def": v[0], "step": v[1], "min": v[2]})
+        elif v:
+            x["def"] = v
+        out.append(x)
+    return out
+
+
 PRESETS = [
     ("5일선 눌림", [["big", {}], ["dry", {}], ["mn", {"m": "5", "a": 3}]]),
     ("돈 몰린 종목", [["amt", {}], ["chg", {}], ["ldt", {"a": 2}]]),
     ("외국인·기관 같이", [["frn", {}], ["ins", {}], ["ma", {}]]),
     ("수렴 후 돌파", [["cv", {}], ["vx", {"a": 1.5}], ["nh", {"n": 20}], ["brk", {"m": "60", "n": 5}, "or"]]),
+    ("5분봉 20선 눌림", [["arr", {}, "and", 5], ["sup", {"m": "20"}, "and", 5], ["amt", {"a": 100}]]),
     ("5분봉 3파", [["w3", {}]]),
 ]
 hits: dict[str, set] = {}       # 마지막 점검에서 종목별로 걸린 타법
-pool = {"bars": {}, "now": {}}  # 5분봉 자료 (intraday.Watch 가 채운다)
+pool = {"bars": {}, "now": {}, "m1": {}}        # 분봉 자료 (intraday.Watch 가 채운다)
+_mins: dict = {}                # {분: (자료 시각, 묶은 분봉)}
 _cache: OrderedDict = OrderedDict()
 
 
@@ -290,11 +325,16 @@ def options(cid, prm):
     return theme_names() if cid == "thm" else prm["opts"]
 
 
+def can_min(cid):
+    return BY[cid][0] in AGO and cid not in DAY_ONLY
+
+
 def meta():
     """화면이 조건 고르는 창을 그릴 때 쓰는 목록."""
-    return {"groups": [[g, [{"id": c[0], "n": c[1], "w": c[2], "ps": [{**p, **({"opts": options(c[0], p)} if "opts" in p else {})} for p in c[3]], "tx": c[4], "ago": g in AGO and c[0] != "rk"}
+    return {"groups": [[g, [{"id": c[0], "n": c[1], "w": c[2], "ps": [{**p, **({"opts": options(c[0], p)} if "opts" in p else {})} for p in c[3]], "tx": c[4], "ago": g in AGO and c[0] != "rk",
+                              "min": {"n": bong(c[1]), "tx": bong(c[4]), "ps": params(c, 1)} if can_min(c[0]) else None}
                             for c in L]] for g, L in CAT],
-            "presets": [[n, [{"id": i[0], "p": i[1], "j": i[2] if len(i) > 2 else "and"} for i in L]] for n, L in PRESETS]}
+            "presets": [[n, [{"id": i[0], "p": i[1], "j": i[2] if len(i) > 2 else "and", "tf": i[3] if len(i) > 3 else 0} for i in L]] for n, L in PRESETS], "tfs": minutes.SIZES}
 
 
 def clean(raw):
@@ -306,8 +346,9 @@ def clean(raw):
         if not isinstance(r, dict) or r.get("id") not in BY or not isinstance(r.get("p", {}), dict):
             raise ValueError("모르는 조건이 있어요")
         g, c = BY[r["id"]]
+        tf = r.get("tf") if r.get("tf") in minutes.SIZES and can_min(c[0]) else 0
         p, src = {}, r.get("p", {})
-        for x in c[3]:
+        for x in params(c, tf):
             v = src.get(x["k"], x["def"])
             if "opts" in x:
                 opts = options(c[0], x)
@@ -315,7 +356,7 @@ def clean(raw):
             else:
                 p[x["k"]] = number(v, x["def"], x["min"], x["max"], whole=x["k"] == "n")
         ago = number(src.get("ago", 0), 0, 0, 60, whole=True) if g in AGO and c[0] != "rk" else 0
-        out.append({"id": c[0], "p": p, "ago": ago, "not": r.get("not") is True, "or": r.get("j") == "or"})
+        out.append({"id": c[0], "p": p, "tf": int(tf), "ago": ago, "not": r.get("not") is True, "or": r.get("j") == "or"})
     return out
 
 
@@ -328,6 +369,13 @@ def number(v, default, low, high, whole=False):
         v = default
     v = max(low, min(high, v))
     return int(round(v)) if whole else v
+
+
+def mins(size):
+    got = _mins.get(size)
+    if not got or got[0] != pool.get("at"):
+        got = _mins[size] = pool.get("at"), minutes.groups(pool["m1"], size)
+    return got[1]
 
 
 def make_env():
@@ -358,7 +406,7 @@ def version():
 def match(c, env):
     """조건 하나에 (맞는 종목, 자료가 있어 판단한 종목)."""
     f, yes, known = BY[c["id"]][1][5], set(), set()
-    for s, b in env["live"].items():
+    for s, b in (mins(c["tf"]) if c["tf"] else env["live"]).items():
         try:
             r = f(X(s, b, len(b) - c["ago"], env), c["p"])
         except (Lack, IndexError, ZeroDivisionError, KeyError, TypeError, ValueError):
@@ -371,9 +419,9 @@ def match(c, env):
 
 def search(raw, mk=0, limit=100):
     conds, ver = clean(raw), version()
-    env, sets = None, []
+    env, sets, lack = None, [], []
     for c in conds:
-        key = (ver, json.dumps([c["id"], c["p"], c["ago"]], ensure_ascii=False, sort_keys=True))
+        key = (ver, json.dumps([c["id"], c["p"], c["ago"], c["tf"]], ensure_ascii=False, sort_keys=True))
         if key not in _cache:
             env = env or make_env()
             _cache[key] = match(c, env)
@@ -381,6 +429,7 @@ def search(raw, mk=0, limit=100):
                 _cache.popitem(last=False)
         yes, known = _cache[key]
         sets.append(known - yes if c["not"] else yes)
+        lack.append(bool(c["tf"]) and not known)
     want = {1: "KOSPI", 2: "KOSDAQ"}.get(mk)
     last = daily.last_day()
     base = {s for s, b in list(daily.data.items()) if len(b) > 1 and b.d[-1] >= last and (not want or market.markets.get(s) == want)}
@@ -392,7 +441,9 @@ def search(raw, mk=0, limit=100):
             groups.append(s)
     found = base.intersection(*groups) if groups else set()
     rows = sorted((row(s) for s in found), key=lambda r: -r["amt"])
-    return {"total": len(base), "n": len(found), "each": [len(s & base) for s in sets], "rows": rows[:limit]}
+    return {"total": len(base), "n": len(found), "each": [len(s & base) for s in sets], "rows": rows[:limit],
+            # 분봉 조건이 있으면 몇 종목 안에서 찾았는지, 봉이 모자라 계산을 못 한 조건은 무엇인지 알려 준다
+            "pool": len(mins(1)) if any(c["tf"] or BY[c["id"]][1][2] == POOL for c in conds) else None, "lack": lack}
 
 
 def row(s):
