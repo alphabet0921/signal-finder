@@ -84,7 +84,7 @@ dialog::backdrop{background:rgba(25,31,40,.45);opacity:0;transition:opacity .3s}
 .map button,.map p{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,1.05fr);align-items:center;width:100%;padding:0 8px;text-align:right;white-space:nowrap}.map p{font-size:13px;color:var(--mut);line-height:18px}.map p :first-child,.map button b:first-child{text-align:left}
 .map button{height:max(31px,calc((30svh - 96px)/5));border-radius:11px;font-size:15px}.map button:active{background:var(--soft)}.map button b:first-child{font-size:16px}.map i{font-style:normal;color:var(--sub)}
 .x{justify-self:end;font-weight:700;border-radius:8px;padding:1px 7px;font-size:15px;line-height:1.5}
-#tm{margin:8px 0 18px}h2.big{font-size:23px;margin:0 4px;line-height:1.35}
+#tm{margin:8px 0 18px}#tm button{padding:0 2px;font-size:14px}.note2{margin:0 4px 12px;font-size:14px;color:var(--mut)}h2.big{font-size:23px;margin:0 4px;line-height:1.35}
 .mh{display:flex;align-items:center;justify-content:space-between}.mh button{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--sub)}.mh button:disabled{opacity:.25}.mh svg{width:22px;height:22px}
 .cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:4px -8px 10px;text-align:center}.cal>span{font-size:13px;color:var(--mut);padding-bottom:2px}
 .cal button,.cal div{min-height:60px;border-radius:13px;padding:3px 0;text-align:center;font-size:13px;line-height:1.4;color:#a0a9b4}.cal button{background:var(--soft);color:var(--tx)}.cal button.u{background:#fff0f1}.cal button.d{background:#edf4ff}.cal button b,.cal button em{display:block;font-style:normal;white-space:nowrap}.cal button i{font-style:normal;color:var(--sub)}.cal button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--blue)}
@@ -121,7 +121,7 @@ select{width:100%;height:50px;border:0;border-radius:16px;background:var(--soft)
 </style></head><body>
 <div class="wrap">
  <section id="s0"><div class="hd"><h1>오늘의 시장</h1></div><div id="v0"></div></section>
- <section id="s1"><div class="hd"><h1>매매</h1></div><div class="seg" id="tm" role="group" aria-label="매매 종류"><i></i><button data-v="0">종가베팅</button><button data-v="1">단타</button><button data-v="2">단기스윙</button></div><div id="v1"></div><div id="v2" hidden></div><div id="v3" hidden></div></section>
+ <section id="s1"><div class="hd"><h1>매매</h1></div><div class="seg" id="tm" role="group" aria-label="매매 종류"><i></i><button data-v="0">종가베팅</button><button data-v="1">시초가 단타</button><button data-v="2">실시간 단타</button><button data-v="3">단기스윙</button></div><div id="v1"></div><div id="v2" hidden></div><div id="v4" hidden></div><div id="v3" hidden></div></section>
  <section id="s2"></section>
  <section id="s3"><div class="hd"><h1>검색식</h1></div><p class="nil">불러오는 중이에요.</p></section>
 </div>
@@ -226,6 +226,72 @@ function pastSheet(){const H=MN.history,a=MN.stats.pick,b=MN.stats.all,q=(x,i)=>
  sheet(`<h2>지난 결과</h2><p class="hint">시초가에서 얼마나 오르고 빠졌는지예요. 맞은 것도 틀린 것도 그대로 남겨요.</p>${a&&b&&a[0]>=30&&b[0]?`<p class="say">비슷한 자리 <b>${a[0].toLocaleString()}번</b>의 다음 날, 시초가보다 3% 넘게 오른 날이 <b>${q(a,1)}%</b>, 3% 넘게 빠진 날이 <b>${q(a,2)}%</b>였어요. 아무 날은 ${q(b,1)}%와 ${q(b,2)}%예요.</p><p class="hint">요즘 거래가 많은 종목의 과거로 센 거라 실제보다 좋게 나올 수 있어요. 수수료와 세금은 안 넣었어요.</p>`:''}${H.length?H.map(h=>`<h3>${md(h.asof)} 저녁 목록</h3>${h.rows.map(r=>`<div class="st"><span><b>${esc(r.stock)}</b><small>${LV[r.start]}${r.start==='below'?r.crossed?', 장중에 넘음':', 못 넘음':''}</small></span><span class="num"><small>최고 <span class="up">${pct(r.high)}</span> · 최저 <span class="dn">${pct(r.low)}</span></small><small>종가 ${pct(r.close)}</small></span></div>`).join('')}`).join(''):'<p class="nil">다음 장이 끝나면 쌓이기 시작해요.</p>'}`)}
 async function waveSheet(){const k=sheet('<h2>5분봉 3파 기록</h2><div id="wl"><p class="nil">불러오는 중이에요.</p></div>');try{const[a,b]=await Promise.all([get('/api/waves?past=ride'),get('/api/waves?past=break')]);if(k!==SH)return;const END={target:['목표까지 갔어요','up'],stop:['손절선을 먼저 깼어요','dn'],open:['진행 중이에요','']};
  $('#wl').innerHTML=[['5선 타기 시작',a.cards],['언덕 돌파',b.cards]].map(([t,L])=>`<h3>${t} ${L.length}번</h3>${L.map(c=>`<button class="st press" data-s="${esc(c.symbol)}"><span><b>${esc(c.stock)}</b><small class="num">${c.at} · ${won(c.paid)}원</small></span><span><b class="${END[c.end][1]}">${END[c.end][0]}</b><small class="num">최고 ${pct(c.best)}</small></span></button>`).join('')||'<p class="nil">오늘은 아직 없어요.</p>'}`).join('')}catch{if(k===SH)$('#wl').innerHTML=LOST}}
+// ---------- 실시간 단타: 5분봉 돌파·눌림 후보와 내 기록 ----------
+let LS=null,lErr=0,lSig='';
+async function loadL(){if(document.hidden||$('#v4').hidden)return;try{LS=await get('/api/waves');lErr=0}catch{lErr=1}const s=JSON.stringify([LS?.box,LS?.scanned_at,LS?.error,lErr]);if(s!==lSig){lSig=s;drawL()}}
+const getLog=()=>{try{return JSON.parse(localStorage.getItem('sf_log')||'[]')}catch{return[]}};
+const setLog=L=>{try{localStorage.setItem('sf_log',JSON.stringify(L));return true}catch{toast('이 브라우저에는 기록을 저장할 수 없어요');return false}};
+const net1=r=>r.sell/r.paid-1-.002*r.sell/r.paid;
+const lCard=s=>{const br=s.kind!=='pull',ready=s.stage==='ready';return`<div class="box">${head(s.stock,[...(s.themes||[]).slice(0,2),s.at+' 봉 기준'].join(' · '),s.price,s.change)}${chart(s.chart,[[s.top,br?'박스 상단':'직전 고점','#191f28'],[s.stop,'손절선','#3182f6']],190,'선')}
+<p class="why">${br?'돌파':'눌림'} ${ready?'대기':'확인'} · ${esc(s.line)}</p>${lv([['매수',won(s.entry)],['손절',won(s.stop),'dn'],['1차 익절',won(s.t1),'up']])}
+<h3>왜 지금인가</h3><ul class="why2">${s.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><h3>어떻게 대응하나</h3>${s.plan.map(([k,t])=>`<p class="txt"><b>${esc(k)}</b> ${esc(t)}</p>`).join('')}
+${ready?'':`<button class="add press" data-buy="${esc(s.symbol)}">샀어요, 기록하기</button>`}</div>`};
+function logBox(){const L=getLog(),sum=k=>{const x=L.filter(r=>r.sell&&r.kept===k);return x.length?`${x.length}번, 평균 ${pct(x.reduce((a,r)=>a+net1(r),0)/x.length)}`:'아직 없음'};
+ return`<div class="box"><h2>내 기록</h2><p class="txt">규칙 지킴: ${sum('지킴')}<br>규칙 어김: ${sum('어김')}</p><p class="hint">거래세 0.2%를 뺀 값이에요(수수료 제외). 기록은 이 휴대폰에만 남아요.</p></div>`+
+ L.slice(0,30).map(r=>`<div class="box"><h3 style="margin-top:0">${esc(r.stock)} <small>${esc(r.day.slice(5))} ${esc(r.time)}</small></h3><p class="txt">매수 ${won(r.paid)}원 · 손절 ${won(r.stop)} · 익절 ${won(r.t1)}${r.sell?` · 결과 ${P(net1(r))}`:''}</p><div class="two"><button class="press" data-lg="sell" data-id="${r.id}">${r.sell?'매도가 '+won(r.sell):'매도가 적기'}</button><button class="press" data-lg="kept" data-id="${r.id}">${r.kept?'규칙 '+r.kept:'지킴/어김'}</button><button class="press" data-lg="del" data-id="${r.id}">지우기</button></div></div>`).join('')}
+function drawL(){const e=$('#v4');if(!LS){e.innerHTML=(lErr?LOST:'<p class="nil">불러오는 중이에요.</p>')+logBox();return}
+ const L=LS.box||[];
+ e.innerHTML=`<h2 class="big">${L.length?`지금 볼 자리는 ${L.length}개예요`:'지금은 맞는 자리가 없어요'}</h2><p class="lead">9시 10분부터 5분봉 돌파·눌림을 찾아요. 최대 5개예요.</p>${lErr?'<p class="err">서버 연결이 끊겼어요.</p>':''}${LS.error?`<p class="err">${esc(LS.error)}</p>`:''}<p class="note2">${LS.mock?'연습 데이터 · ':''}${LS.scanned_at?LS.scanned_at.slice(11,16)+' 확인 · ':''}조건 숫자는 추정값이라 수익이 검증되지 않았어요.</p>${L.map(lCard).join('')}${logBox()}`}
+function liveClick(d){
+ if(d.buy){const s=LS?.box.find(x=>x.symbol===d.buy);if(!s)return true;const paid=+String(prompt(`${s.stock} 실제 매수가`,s.entry)||'').replace(/,/g,'');if(!(paid>0))return true;
+  const now=new Date();if(setLog([{id:Date.now(),day:now.toLocaleDateString('en-CA'),time:now.toTimeString().slice(0,5),stock:s.stock,paid,stop:s.stop,t1:s.t1,why:s.reasons,sell:null,kept:''},...getLog()])){drawL();toast('기록했어요')}return true}
+ if(d.lg){const L=getLog(),r=L.find(x=>x.id===+d.id);if(!r)return true;
+  if(d.lg==='sell'){const v=prompt('평균 매도가',r.sell||'');if(v==null)return true;r.sell=+v.replace(/,/g,'')||null}
+  else if(d.lg==='kept')r.kept=r.kept==='지킴'?'어김':'지킴';
+  else{if(!confirm('이 기록을 지울까요?'))return true;L.splice(L.indexOf(r),1)}
+  setLog(L);drawL();return true}
+ return false}
+// ---------- 단타 가상매매: 가상 100만원, 실시간 1·3·5분봉. 진짜 주문은 없다 ----------
+const SEED=1000000,FEE=.002;
+let PT=null,PS=null,PTF=1,PTIMER=0,PK=0,PERR='',PBUSY=0;const PQ={};
+const acct=()=>{try{const a=JSON.parse(localStorage.getItem('sf_paper'));if(a&&a.pos&&Array.isArray(a.trades))return a}catch{}return{cash:SEED,pos:{},trades:[]}};
+const saveA=a=>{try{localStorage.setItem('sf_paper',JSON.stringify(a))}catch{toast('이 브라우저에는 저장할 수 없어요')}};
+async function openPaper(){PK=sheet('<h2>단타 가상매매</h2><div id="pp"></div>');clearInterval(PTIMER);let cand=[];PERR='';
+ try{cand=(await get('/api/waves')).box||[]}catch{}
+ if(PK!==SH)return;PT={cand:cand.map(x=>[x.symbol,x.stock])};const held=Object.keys(acct().pos);PS=PS||held[0]||PT.cand[0]?.[0]||null;drawP();tickP();
+ PTIMER=setInterval(()=>{if(PK!==SH||!dlg.open){clearInterval(PTIMER);return}if(!document.hidden)tickP()},5000)}
+async function tickP(){if(PBUSY)return;PBUSY=1;const want=PS,tf=PTF;
+ try{for(const s of new Set([want,...Object.keys(acct().pos)])){if(!s)continue;try{PQ[s]={...await get(`/api/paper/${encodeURIComponent(s)}?tf=${tf}`),tf};if(s===want)PERR=''}catch(e){if(s===want)PERR=e.message;if(PQ[s])PQ[s].live=false}}}finally{PBUSY=0}
+ if(PK!==SH)return;if(want!==PS||tf!==PTF)return tickP();if(document.activeElement?.id!=='pq')drawP()}
+function drawP(){const e=$('#pp');if(!e)return;const a=acct(),held=Object.entries(a.pos),val=held.reduce((n,[s,p])=>n+p.qty*(PQ[s]?.price??p.avg),0),total=a.cash+val,q=PS&&PQ[PS]?.tf===PTF?PQ[PS]:null,pos=a.pos[PS];
+ const names=new Map([...held.map(([s,p])=>[s,p.name]),...(PT?.cand||[])]);if(q)names.set(PS,q.name);
+ const stopHit=pos&&q&&pos.stop&&q.price<=pos.stop;
+ e.innerHTML=`${lv([['총자산',won(total)],['수익률',pct(total/SEED-1),cls(total-SEED)],['남은 현금',won(a.cash)]])}
+<p class="hint" style="margin:8px 0">진짜 주문은 나가지 않아요. 가격은 5초마다 다시 받아요.</p>
+<div class="chips" style="margin:0 0 8px;padding:0">${[...names].map(([s,n])=>`<button class="chip press" data-pp="sym" data-v="${esc(s)}" aria-pressed="${s===PS}">${esc(n)}</button>`).join('')}<button class="chip press" data-pp="find">+ 종목 찾기</button></div>
+${seg('ptf',[[1,'1분'],[3,'3분'],[5,'5분']],PTF)}
+${PERR?`<p class="err" style="margin-top:10px">${esc(PERR)}</p>`:''}
+${!PS?'<p class="nil">지금 후보가 없어요. 종목 찾기로 골라주세요.</p>':!q?'<p class="nil">불러오는 중이에요.</p>':`<div style="margin-top:12px">${head(q.name,`${q.at} 가격${q.live?'':' · 장중이 아니라 주문 안 돼요'}${q.mock?' · 연습 데이터':''}`,q.price,pos?q.price/pos.avg-1:null)}</div>${chart(q.chart,pos?[[pos.avg,'내 평단','#191f28'],[pos.stop,'손절선','#3182f6']]:[],200,'선')}
+${pos?`<p class="txt">보유 ${pos.qty}주 · 평단 ${won(pos.avg)}원 · 손절 ${won(pos.stop)}원 · 평가 ${P(q.price/pos.avg-1)}</p>${stopHit?'<p class="err">손절선에 닿았어요. 계획대로라면 지금 파는 자리예요.</p>':''}`:''}
+<div class="two">${[25,50,100].map(x=>`<button class="press" data-pp="buy" data-v="${x}" ${q.live?'':'disabled'}>${x}만원 매수</button>`).join('')}</div>
+<div class="two"><button class="press" data-pp="sell" data-v="0.5" ${pos&&q.live?'':'disabled'}>절반 매도</button><button class="press" data-pp="sell" data-v="1" ${pos&&q.live?'':'disabled'}>전량 매도</button></div>`}
+<h3>매도 기록 ${a.trades.length}번${a.trades.length?` · 합계 ${net(a.trades.reduce((n,t)=>n+t.pl,0))}원`:''}</h3>${a.trades.slice(0,20).map(t=>`<div class="st"><span><b>${esc(t.name)}</b><small class="num">${esc(t.at)} · ${t.qty}주 · ${won(t.avg)} → ${won(t.price)}</small></span><span><b class="${cls(t.pl)} num">${won(t.pl)}원</b><small class="num">${pct(t.ret)}</small></span></div>`).join('')||'<p class="nil">아직 없어요.</p>'}
+<button class="add press" data-pp="reset">100만원으로 다시 시작</button>`;setSeg($('#ptf'),[1,3,5].indexOf(PTF))}
+async function paperFind(){const t=prompt('종목 이름');if(!t)return;try{const r=await get('/api/find?q='+encodeURIComponent(t.trim()));if(!r.rows.length)return toast('그 이름의 종목을 못 찾았어요');const[s,n]=r.rows[0];PS=s;PT.cand=[[s,n],...PT.cand.filter(x=>x[0]!==s)];drawP();tickP()}catch(e){toast(e.message)}}
+function paperClick(b,d){
+ if(b.closest('.seg')?.id==='ptf'){PTF=+d.v;drawP();tickP();return true}
+ if(!d.pp)return false;const a=acct(),q=PQ[PS];
+ if(d.pp==='sym'){PS=d.v;drawP();tickP()}
+ else if(d.pp==='find')paperFind();
+ else if(d.pp==='reset'){if(confirm('잔고와 기록을 모두 지우고 100만원으로 다시 시작할까요?')){saveA({cash:SEED,pos:{},trades:[]});drawP()}}
+ else if(q?.live&&d.pp==='buy'){const qty=Math.floor(Math.min(+d.v*1e4,a.cash)/q.price);if(qty<1){toast('살 수 있는 수량이 없어요');return true}
+  const old=a.pos[PS];const def=old?old.stop:Math.round(q.price*.98),v=prompt(`${q.name} ${qty}주, ${won(q.price)}원\n손절 가격을 정하고 사세요`,def);if(v==null)return true;const stop=+v.replace(/,/g,'');
+  if(!(stop>0&&stop<q.price)){toast('손절 가격은 지금 가격보다 낮아야 해요');return true}
+  const n=(old?.qty||0)+qty;a.pos[PS]={name:q.name,qty:n,avg:((old?.qty||0)*(old?.avg||0)+qty*q.price)/n,stop};a.cash-=qty*q.price;saveA(a);drawP();toast(`${qty}주 가상 매수`)}
+ else if(q?.live&&d.pp==='sell'){const p=a.pos[PS];if(!p)return true;const qty=+d.v===1?p.qty:Math.max(1,Math.floor(p.qty/2)),got=qty*q.price*(1-FEE),pl=got-qty*p.avg;
+  a.cash+=got;p.qty-=qty;if(!p.qty)delete a.pos[PS];a.trades.unshift({name:p.name,qty,avg:p.avg,price:q.price,pl,ret:pl/(qty*p.avg),at:new Date().toTimeString().slice(0,5)});saveA(a);drawP();toast(`${qty}주 가상 매도`)}
+ return true}
+window.openPaper=openPaper;
 // ---------- 공부방 ----------
 $('#s2').innerHTML=`<div class="hd"><button id="rb" class="press" data-r="0" aria-label="공부방으로" hidden>${arrow('M15 5l-7 7 7 7')}</button><h1 id="rt">공부방</h1></div><div id="r0"></div><div id="r1" hidden></div>`;
 function room(i){if(!i){const n=Study.count();$('#r0').innerHTML=[['타법 학습','단계별 차트로 배우고 퀴즈로 확인해요',n.learned?`지금까지 ${n.learned}개 배움`:'첫 타법부터 시작해요','M3 17l5-6 3 3 4-7 6 5',1],['개념 정리','이평선, 캔들, 거래량을 쉬운 말로 풀어요',`개념 ${n.concepts}개`,'M12 7c-2-1.700-5-2-9-2v13c4 0 7 .3 9 2 2-1.700 5-2 9-2V5c-4 0-7 .3-9 2zM12 7v13',2]].map(x=>`<button class="box room press" data-r="${x[4]}"><span class="ico">${arrow(x[3])}</span><b>${x[0]}</b><span>${x[1]}</span><em>${x[2]}</em></button>`).join('');$('#rt').textContent='공부방'}
@@ -247,7 +313,7 @@ ${W.length?`<h3>언제 파나요</h3>${p?`<p class="txt">${s.kind==='swing'?`2~5
 async function check(n){const k=SH,e=$('#ck');e.innerHTML='<p class="nil">확인하는 중이에요.</p>';try{const r=await get('/api/check?q='+encodeURIComponent(n));if(k!==SH)return;const L=(r.days||[]).filter(d=>d.names?.length);e.innerHTML=`<h3>최근 15일</h3>${L.map(d=>`<div class="st"><span><b>${md(d.date)}</b><small>${d.names.map(esc).join(', ')}</small></span><span>${P(d.change)}<small>${d.stage==='early'?'노려볼 자리':'이미 오른 날'}</small></span></div>`).join('')||'<p class="nil">최근 15일에는 걸린 타법이 없어요.</p>'}`}catch{if(k===SH)e.innerHTML=LOST}}
 // ---------- 누르기 ----------
 document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b)return;const d=b.dataset,g=b.closest('.seg');
- if(qClick(b,d))return;
+ if(paperClick(b,d)||qClick(b,d)||liveClick(d))return;
  if(d.t){open[d.t]=!open[d.t];b.setAttribute('aria-expanded',open[d.t]);b.nextElementSibling.classList.toggle('open',open[d.t])}
  else if(d.s)detail(d.s);
  else if(d.ck)check(d.ck);
@@ -272,7 +338,7 @@ nav.onpointermove=e=>{if(!dn||(!nav.classList.contains('drag')&&Math.abs(e.clien
 nav.onpointerup=()=>{if(!dn)return;dn=false;nav.classList.remove('drag');go(hv)};
 nav.onpointercancel=()=>{dn=false;nav.classList.remove('drag');go(T)};
 nb.forEach((b,i)=>b.onclick=e=>{if(!e.detail)go(i)});
-function view(i){setSeg($('#tm'),i);[1,2,3].forEach(j=>$('#v'+j).hidden=j!==i+1);if(i===1)drawN()}
+function view(i){setSeg($('#tm'),i);['#v1','#v2','#v4','#v3'].forEach((q,j)=>$(q).hidden=j!==i);if(i===1)drawN();if(i===2){drawL();loadL()}}
 // ---------- 검색식: 조건을 그리고/또는/제외로 묶으면 서버가 전 종목에서 찾는다 ----------
 let CAT=null,CI={},PRE=[],SV=[],Q={n:'',c:[],mk:0},ED=null,GONE=null,R=null,qErr='',qNo=0,qt;
 const WH=['','저녁 확정','다음 날 새벽','장중 후보만'],cp=x=>JSON.parse(JSON.stringify(x)),LT=i=>String.fromCharCode(65+i),X4='M6 6l12 12M18 6L6 18';
@@ -337,7 +403,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='qf')qList(t.va
 // 숫자를 직접 적고 나면 허용 범위로 맞춘 값을 보여준다
 document.addEventListener('focusout',e=>{const k=e.target.dataset?.qi;if(k&&ED)e.target.value=ED.c.p[k]});
 // ---------- 시작과 새로고침 ----------
-function fresh(){if(T===0)loadM();else if(T===1){loadT();loadN()}else if(T===3){loadM();if(!CAT)qInit();else if(!dlg.open&&M?.live)qRun()}}
+function fresh(){if(T===0)loadM();else if(T===1){loadT();loadN();loadL()}else if(T===3){loadM();if(!CAT)qInit();else if(!dlg.open&&M?.live)qRun()}}
 drawM();view(0);drawT();go(0);loadM();loadT();loadN();
 setInterval(fresh,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 }
