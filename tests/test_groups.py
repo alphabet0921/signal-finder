@@ -71,3 +71,16 @@ def test_related_explains_why(stocks):
 
 def test_empty_group_has_no_related(stocks):
     assert groups.related(groups.edit({"op": "new", "n": "빈"})["id"])["rows"] == []
+
+
+def test_paste_survives_lost_line_breaks_and_code_fences():
+    want = [("로봇", ["가", "나 다"]), ("AI 의료", ["라"])]
+    for t in ("[로봇] 가, 나 다 [AI 의료] 라", "```\n[로봇]\n가, 나 다\n\n[AI 의료]\n라\n```", "[로봇]\r\n가\r\n나 다\r\n[AI 의료]\r\n라"):
+        assert groups.parse(t) == want
+
+
+def test_paste_waits_for_names(monkeypatch):
+    monkeypatch.setattr(market, "names", {})
+    with pytest.raises(ValueError, match="1분 뒤"):
+        groups.edit({"op": "text", "t": "[로봇]\n가"})
+    assert groups.data["groups"] == []

@@ -72,7 +72,9 @@ def _put(g, sym):
 def parse(text):
     """붙여넣은 글 -> [(그룹 이름 또는 None, [종목 이름])]. '[반도체]', '# 반도체', '반도체: 가, 나' 가 그룹 이름이다."""
     out = [(None, [])]
-    for line in str(text or "")[:20000].splitlines():
+    text = re.sub(r"[\u200b\ufeff`]", "", str(text or "")[:20000])
+    text = re.sub(r"\s*(\[[^\[\]\n]+\])\s*", r"\n\1\n", text)     # 복사하다 줄바꿈이 사라져도 읽는다
+    for line in text.splitlines():
         line = line.strip()
         head = re.fullmatch(r"\[(.+)\]|#\s*(.+)", line)
         pair = None if head else re.fullmatch(r"([^:,]+):(.*)", line)
@@ -88,6 +90,8 @@ def parse(text):
 
 def add_text(text, gid=None):
     """이름을 한꺼번에 담는다. 못 찾은 이름은 비슷한 이름과 함께 돌려준다."""
+    if not market.names:
+        raise ValueError("종목 이름을 받는 중이에요. 1분 뒤에 다시 담아 주세요.")
     by = {flat(v): k for k, v in list(market.names.items())}
     added, miss, last = 0, [], gid
     parts = parse(text)
@@ -255,3 +259,17 @@ def related(gid):
         out.append({"s": s, "kind": "both" if F and near else "field" if F else "move", "field": F[0][1] if F else "", "why": why})
     return {"ties": [{"n": f[1], "in": [market.names.get(s, s) for s in f[2]], "all": f[3]} for f in fs[:4]], "alone": alone,
             "lead": [top, market.names.get(top, top), rise[top]] if top else None, "rows": out}
+
+
+if __name__ == "__main__":      # 서버를 멈춘 채 붙여넣은 글로 바로 담는다: venv/bin/python groups.py < 글
+    import sys
+    try:
+        market.names.update(market.load_names())
+        load()
+        got = edit({"op": "text", "t": sys.stdin.read()})
+    except (OSError, ValueError) as e:
+        sys.exit(f"담지 못했어요: {e}")
+    for g in data["groups"]:
+        print(f"{g['n']}: {len(g['s'])}종목")
+    for m in got["miss"]:
+        print(f"못 찾은 이름: {m['q']}" + (f" (비슷한 이름: {', '.join(n for _, n in m['like'])})" if m["like"] else ""))
