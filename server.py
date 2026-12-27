@@ -856,7 +856,7 @@ async def api_paper(sym: str, tf: int = 1):
         return JSONResponse({"error": "아직 분봉이 없어요."}, status_code=404)
     last = dt.datetime.fromisoformat(m1[-1]["t"]).replace(tzinfo=None)
     live = MOCK or (market_open(now) and now.replace(tzinfo=None) - last < dt.timedelta(minutes=5))
-    return JSONResponse({"mock": MOCK, "symbol": sym, "name": names[sym], "price": c[-1]["c"], "at": last.strftime("%H:%M"),
+    return JSONResponse({"mock": MOCK, "symbol": sym, "name": names[sym], "price": c[-1]["c"], "at": last.strftime("%H:%M"), "day": last.date().isoformat(),
                          "live": live, "chart": paper.view(c)})
 
 
