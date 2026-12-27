@@ -14,7 +14,7 @@ from fastapi import Body, FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, daily, drill, flows, intraday, lessons, lock, market, mock, morning, paper, pre_rules, rules, screener, themes, trade
+import cases, daily, drill, flows, groups, intraday, lessons, lock, market, mock, morning, paper, pre_rules, rules, screener, themes, trade
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -620,7 +620,7 @@ async def _start():
     if not MOCK:
         morning.load()
         load_signals()
-        for m in (daily, market, flows, trade):
+        for m in (daily, market, flows, trade, groups):
             m.load()
     tasks.append(asyncio.create_task(loop()))
     tasks.append(asyncio.create_task(warm()))
@@ -747,6 +747,41 @@ async def api_stock(sym: str):
                                   for s in sigs if s.rule in distinct(sigs)],
                          "kind": kind, "pick": {k: card[k] for k in ("stop", "target", "extra", "price")} if card else None,
                          "wave": watch._card(sym, w) if w else None})
+
+
+MINE = (5, 20, 60, 112, 224, 448)       # 사용자가 토스 차트에 켜 둔 이평선
+
+
+@app.get("/api/chart/{sym}")
+def api_chart(sym: str):
+    """넘겨보기 화면의 일봉. 빨리 넘겨도 밀리지 않게 저장된 자료만 읽는다."""
+    c = daily.candles(sym)
+    if len(c) < 2:
+        return JSONResponse({"error": "이 종목은 아직 자료가 없어요."}, status_code=404)
+    return JSONResponse({**screener.row(sym), "themes": themes.data["themes"].get(sym, []), "date": c[-1]["t"], "chart": trade.chart(c, 80, MINE)})
+
+
+def stock_row(s):
+    return screener.row(s) if s in daily.data and len(daily.data[s]) > 1 else {"s": s, "n": names.get(s, s), "p": None, "chg": None}
+
+
+@app.get("/api/groups")
+def api_groups():
+    return JSONResponse({"mock": MOCK, "groups": [{**g, "s": [stock_row(s) for s in g["s"]]} for g in groups.data["groups"]]})
+
+
+@app.post("/api/groups")
+def api_groups_edit(body: dict = Body(...)):
+    try:
+        return JSONResponse(groups.edit(body))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+
+
+@app.get("/api/groups/related")
+def api_related(id: str):      # 처음엔 전 종목의 두 달 등락을 계산하느라 잠깐 걸려 스레드에서 돈다
+    r = groups.related(id)
+    return JSONResponse({**r, "rows": [{**stock_row(x["s"]), **x} for x in r["rows"]]})
 
 
 CHECK_DAYS = 15

@@ -11,3 +11,5 @@ trade.json
 *.tmp
 auth.json
 names.json
+groups.json
+groups.json.bad
