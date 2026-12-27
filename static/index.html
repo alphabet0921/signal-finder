@@ -131,7 +131,7 @@ textarea{display:block;width:100%;min-height:150px;margin-top:12px;border:0;bord
  <section id="s1"><div class="hd"><h1>매매</h1></div><div class="seg" id="tm" role="group" aria-label="매매 종류"><i></i><button data-v="0">종가베팅</button><button data-v="1">시초가 단타</button><button data-v="2">실시간 단타</button><button data-v="3">단기스윙</button></div><div id="v1"></div><div id="v2" hidden></div><div id="v4" hidden></div><div id="v3" hidden></div></section>
  <section id="s2"></section>
  <section id="s3"><div class="hd"><h1>검색식</h1></div><p class="nil">불러오는 중이에요.</p></section>
- <section id="s4"><div class="hd"><h1>내 종목</h1><button class="go press" data-g="paste">한 번에 담기</button><button class="go press" data-g="new">+ 그룹</button></div><div id="g0"></div></section>
+ <section id="s4"><div class="hd"><h1>섹터별</h1><button class="go press" data-g="paste">한 번에 담기</button><button class="go press" data-g="new">+ 그룹</button></div><div id="g0"></div></section>
 </div>
 <nav aria-label="하단 메뉴"><div id="pill"></div></nav>
 <div id="toast" role="status"></div>
@@ -336,7 +336,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b
  else if(g?.id==='fm'){FM=+d.v;setSeg(g,FM);flow()}
  else if(g&&/^c\d+$/.test(g.id))scn(g,+d.v)});
 // 하단 탭: 누른 채 밀면 파란 배경이 손가락을 따라온다
-const TB=[['시장','<path d="M3 17l6-6 4 4 8-8.500"/><path d="M15.500 6.500H21V12"/>'],['매매','<circle cx="12" cy="12" r="9"/><path d="M7.500 8.500l2.200 7L12 9.500l2.300 6 2.200-7M6.800 12h10.400"/>'],['공부방','<path d="M12 7c-2-1.700-5-2-9-2v13c4 0 7 .3 9 2 2-1.700 5-2 9-2V5c-4 0-7 .3-9 2zM12 7v13"/>'],['검색식','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M20 20l-4.700-4.700M8 9h5M8 12h3"/>'],['내 종목','<rect x="7" y="4" width="13" height="16" rx="3"/><path d="M4 7v10M10.500 14l2.200-3 2 1.700 2.300-3.700"/>']];
+const TB=[['시장','<path d="M3 17l6-6 4 4 8-8.500"/><path d="M15.500 6.500H21V12"/>'],['매매','<circle cx="12" cy="12" r="9"/><path d="M7.500 8.500l2.200 7L12 9.500l2.300 6 2.200-7M6.800 12h10.400"/>'],['공부방','<path d="M12 7c-2-1.700-5-2-9-2v13c4 0 7 .3 9 2 2-1.700 5-2 9-2V5c-4 0-7 .3-9 2zM12 7v13"/>'],['검색식','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M20 20l-4.700-4.700M8 9h5M8 12h3"/>'],['섹터별','<rect x="7" y="4" width="13" height="16" rx="3"/><path d="M4 7v10M10.500 14l2.200-3 2 1.700 2.300-3.700"/>']];
 const nav=$('nav'),pill=$('#pill'),pos=[0,0,0,0,0];nav.insertAdjacentHTML('beforeend',TB.map(([t,d])=>`<button>${I(d)}${t}</button>`).join(''));const nb=$$('button',nav);
 const lit=i=>nb.forEach((b,j)=>b.classList.toggle('on',j===i));
 function go(i){pill.style.transform=`translateX(${i*100}%)`;lit(i);nb.forEach((b,j)=>j===i?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(i===T&&$('section.on')){if(i===2)room(0);scrollTo({top:0,behavior:'smooth'});return}
@@ -411,7 +411,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset?.qp;if(k&&ED){ED
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='qf')qList(t.value);else if(t.id==='sq')find(t.value);else if(t.dataset?.qi&&ED){const v=parseFloat(t.value.replace(/,/g,''));if(!isNaN(v)){qSet(t.dataset.qi,v);qSay()}}});
 // 숫자를 직접 적고 나면 허용 범위로 맞춘 값을 보여준다
 document.addEventListener('focusout',e=>{const k=e.target.dataset?.qi;if(k&&ED)e.target.value=ED.c.p[k]});
-// ---------- 내 종목: 그룹, 한 종목씩 넘겨보기, 관련주 ----------
+// ---------- 섹터별: 그룹, 한 종목씩 넘겨보기, 관련주 ----------
 let GR=null,gErr=0,gSig='',GO=null;
 async function loadG(){if(document.hidden)return;try{GR=(await get('/api/groups')).groups;gErr=0}catch{gErr=1}const s=JSON.stringify([GR,gErr]);if(s!==gSig){gSig=s;drawG()}}
 const grp=id=>GR?.find(g=>g.id===id),avg=g=>{const a=g.s.filter(x=>x.chg!=null);return a.length?a.reduce((n,x)=>n+x.chg,0)/a.length:null};
@@ -447,7 +447,7 @@ vw.oncancel=e=>{if(e.target===vw){e.preventDefault();vShut();back()}};
 const back=()=>{if(GO&&grp(GO))openG(GO)};
 function pasteG(id){const g=grp(id);GO=id||null;sheet(`<h2>${g?esc(g.n)+'에 담기':'한 번에 담기'}</h2><p class="hint" style="margin-top:6px">${g?'종목 이름을 한 줄에 하나씩, 또는 쉼표로 나눠 적어 주세요.':'그룹 이름은 [반도체]처럼 대괄호로 적고, 그 아래에 종목 이름을 적어 주세요.'}</p><textarea id="gt" aria-label="담을 종목 이름" placeholder="${g?'한미반도체\n리노공업':'[반도체]\n한미반도체\n리노공업\n\n[로봇]\n레인보우로보틱스'}"></textarea><button class="add press" data-g="save">담기</button><div id="gm"></div>`)}
 function missG(r){$('#gm').innerHTML=`<p class="say">${r.added}개를 담았어요.${r.miss.length?` ${r.miss.length}개는 이름을 못 찾았어요.`:''}</p>${r.miss.map(m=>`<div class="st"><span style="text-align:left"><b>${esc(m.q)}</b><small>${m.like.length?'혹시 이 종목인가요?':'코스피·코스닥 보통주에 없는 이름이에요.'}</small></span></div>${m.like.length?`<div class="cat">${m.like.map(([s,n])=>`<button class="press" data-g="like" data-v="${esc(s)}" data-id="${m.g}">${esc(n)}</button>`).join('')}</div>`:''}`).join('')}`}
-async function pickG(sym){if(!GR)await loadG();const k=sheet(`<h2>어느 그룹에 담을까요</h2><div class="cat" style="margin-top:14px">${(GR||[]).map(g=>`<button class="press" data-g="put" data-v="${esc(sym)}" data-id="${g.id}" aria-pressed="${g.s.some(x=>x.s===sym)}">${esc(g.n)}</button>`).join('')||'<p class="nil">아직 그룹이 없어요. 내 종목 탭에서 먼저 만들어 주세요.</p>'}</div>`);return k}
+async function pickG(sym){if(!GR)await loadG();const k=sheet(`<h2>어느 그룹에 담을까요</h2><div class="cat" style="margin-top:14px">${(GR||[]).map(g=>`<button class="press" data-g="put" data-v="${esc(sym)}" data-id="${g.id}" aria-pressed="${g.s.some(x=>x.s===sym)}">${esc(g.n)}</button>`).join('')||'<p class="nil">아직 그룹이 없어요. 섹터별 탭에서 먼저 만들어 주세요.</p>'}</div>`);return k}
 function gClick(b,d){const sg=b.closest('.seg');
  if(sg?.id==='vf'){VTF=+d.v;try{localStorage.setItem('sf_vtf',VTF)}catch{}setSeg(sg,VT.indexOf(VTF));V.sig={};V.at={};vMark();return true}
  if(!d.g)return false;const a=d.g,v=d.v;
