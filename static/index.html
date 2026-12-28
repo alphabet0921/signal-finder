@@ -97,6 +97,8 @@ dialog::backdrop{background:rgba(25,31,40,.45);opacity:0;transition:opacity .3s}
 .con p{color:var(--sub);font-size:15px;margin-top:4px}
 #cal{padding-top:12px}
 .st{display:flex;justify-content:space-between;gap:8px;width:100%;padding:9px 0;border-radius:10px}.st+.st{border-top:1px solid #e3e7eb}.st b{font-size:15px;display:block;line-height:1.4}.st small{display:block;font-size:13px;color:var(--sub)}.st em{font-style:normal;color:#1b64da;font-size:13px;margin-left:5px}.st>span:last-child{text-align:right;flex:none}
+.tfs{display:flex;gap:2px;margin-top:14px;padding:3px;border-radius:14px;background:var(--soft)}.tfs button{flex:1;min-width:0;min-height:42px;border-radius:11px;font-size:13px;font-weight:600;color:var(--sub);text-align:center;white-space:nowrap}.tfs button[aria-pressed=true]{background:#fff;color:#1b64da;font-weight:700;box-shadow:0 1px 4px rgba(25,31,40,.12)}
+.flip{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.flip button{display:flex;align-items:center;justify-content:center;width:68px;height:44px;border-radius:14px;background:var(--soft)}.flip button:disabled{opacity:.35}.flip svg{width:20px;height:20px}.flip span{font-size:14px;font-weight:600;color:var(--sub)}
 .inf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px;margin-top:14px}.inf span{display:block;font-size:13px;color:var(--mut)}.inf b{font-size:16px;white-space:nowrap}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:#fff;font-weight:600;font-size:15px;color:var(--sub)}.chip[aria-pressed=true]{background:var(--tx);color:#fff}
 .cnt{font-size:22px;color:#1b64da}#qb .seg{margin:12px 0 14px}.grp.or{background:#f4f8ff;border-radius:20px;padding:6px;margin:0 -6px}.cd{display:flex;align-items:center;background:var(--soft);border-radius:16px}.or .cd{background:#fff}
@@ -236,20 +238,39 @@ function shut(){ED=null;SH++;if(!dlg.classList.contains('show'))return;dlg.class
 $('#close').onclick=()=>{qDone();shut()};dlg.oncancel=e=>{e.preventDefault();shut()};dlg.onclick=e=>{if(e.target===dlg)shut()};
 {const g=$('.grab');let y=null;g.onpointerdown=e=>{y=e.clientY;g.setPointerCapture(e.pointerId);dlg.classList.add('drag')};g.onpointermove=e=>{if(y!=null)dlg.style.transform=`translateY(${Math.max(0,e.clientY-y)}px)`};g.onpointerup=g.onpointercancel=e=>{if(y==null)return;const d=e.clientY-y;y=null;dlg.classList.remove('drag');dlg.offsetHeight;if(d>90)shut();else dlg.style.transform=''}}
 const story=(w,i)=>`<li><i>${i+1}</i><span><b>${esc(w.name)}</b>${esc(w.story)}<br><small style="font-size:13px;color:var(--mut)">${esc(w.channel)} 방식</small></span></li>`;
-async function detail(sym){const k=sheet('<p class="nil">불러오는 중이에요.</p>');let s;try{s=await get('/api/stock/'+encodeURIComponent(sym))}catch(e){if(k===SH)$('#sheet').innerHTML=`<p class="nil">${esc(e.message)}</p>`;return}if(k!==SH)return;
+// VS: 열어 둔 종목 화면. tf 는 보는 봉(0이면 일봉), list 는 검색 결과에서 열었을 때 앞뒤로 넘길 종목들
+let VS=null,bNo=0;
+async function detail(sym,tf=0,list=[],flip=false){const k=flip?++SH:sheet('<p class="nil">불러오는 중이에요.</p>'),v=VS={k,sym,tf,list,s:null,r:null,err:''};if(flip&&$('#bc'))$('#bc').style.opacity=.35;if(tf)bars();
+ let s;try{s=await get('/api/stock/'+encodeURIComponent(sym))}catch(e){if(k===SH)$('#sheet').innerHTML=flipBar(v)+`<p class="nil">${esc(e.message)}</p>`;return}if(k!==SH)return;v.s=s;
  const m5=s.chart.ma[5]?.at(-1),g=m5?s.p/m5-1:null,p=s.pick,w=s.wave,f=s.f[0],n=s.i[0],W=s.ways,day=f||n;
- $('#sheet').innerHTML=`${head(s.n,[...s.themes,s.market==='KOSDAQ'?'코스닥':'코스피'].join(' · '),s.p,s.chg)}${s.risk?'<p class="err" style="margin:12px 0 0">투자경고, 단기과열 같은 유의사항이 붙은 종목이에요.</p>':''}${chart(s.chart,p?[[p.stop,'손절선','#3182f6']]:[],210)}
+ $('#sheet').innerHTML=`${flipBar(v)}<div id="hp"></div>${s.risk?'<p class="err" style="margin:12px 0 0">투자경고, 단기과열 같은 유의사항이 붙은 종목이에요.</p>':''}<div class="tfs" role="group" aria-label="차트 봉">${[0,1,3,5,10,15,30,60].map(t=>`<button class="press" data-vt="${t}">${t?t+'분':'일봉'}</button>`).join('')}</div><div id="bc"></div>
 <div class="inf">${[['거래대금',eok(s.amt)],['평소 대비',bae(s.x)],['시가총액',eok(s.cap)],['외국인',net(f?.[1]),cls(f?.[1])],['기관',net(n?.[1]),cls(n?.[1])],['5일선보다',pct(g),cls(g)]].map(([a,v,c])=>`<div><span>${a}</span><b class="num ${c||''}">${v}</b></div>`).join('')}</div>${day?`<p class="hint" style="margin-top:8px">외국인·기관은 ${md(day[0])} 순매수를 종가로 어림한 금액이에요.</p>`:''}
-${w?`<h3>5분봉 3파 ${w.ride?'· 5선 타는 중':''}</h3><p class="txt">${esc(w.line)}</p>${chart(w.chart,[],190,'선')}${lv([[w.ride?'지금 매수':'언덕(매수)',won(w.entry)],['손절',won(w.stop),'dn'],['목표',won(w.t1),'up']])}`:''}
+<div id="w5">${w?`<h3>5분봉 3파 ${w.ride?'· 5선 타는 중':''}</h3><p class="txt">${esc(w.line)}</p>${chart(w.chart,[],190,'선')}${lv([[w.ride?'지금 매수':'언덕(매수)',won(w.entry)],['손절',won(w.stop),'dn'],['목표',won(w.t1),'up']])}`:''}</div>
 ${W.length?`<h3>${p?'왜 골랐나요':'걸린 타법'}</h3><ol>${W.map(story).join('')}${(p?.extra||[]).map((x,i)=>`<li><i>${W.length+i+1}</i><span><b>${esc(x[0])}</b>${esc(x[1])}<br><small style="font-size:13px;color:var(--mut)">보조 이유</small></span></li>`).join('')}</ol>`:'<p class="hint" style="margin-top:18px">오늘 걸린 타법은 없어요.</p>'}
 ${W.length?`<h3>언제 파나요</h3>${p?`<p class="txt">${s.kind==='swing'?`2~5일 들고 가요. ${won(p.target)}원에서 먼저 일부 팔고, 종가가 ${won(p.stop)}원 아래면 정리해요.`:`다음 날 아침에 팔아요. ${won(p.stop)}원 아래로 시작하면 바로 정리해요.`}</p>`:''}${W.map(x=>`<p class="txt"><b>${esc(x.name)}</b> 손절: ${esc(x.stop_rule)}${x.take_rule?` / 익절: ${esc(x.take_rule)}`:''}${x.trigger?` / 확인: ${esc(x.trigger)}`:''}</p>`).join('')}${srcs(W.flatMap(x=>x.sources||[]))}`:''}
-<div id="ck"><button class="add press" data-ck="${esc(s.n)}">최근 15일에 걸린 타법 보기</button></div>`}
+<div id="ck"><button class="add press" data-ck="${esc(s.n)}">최근 15일에 걸린 타법 보기</button></div>`;if(flip)$('#sheet').scrollTop=0;bDraw()}
+const flipBar=v=>{const i=v.list.indexOf(v.sym),n=v.list.length;return n>1?`<div class="flip"><button class="press" data-nx="${i-1}" aria-label="앞 종목" ${i?'':'disabled'}>${arrow('M15 5l-7 7 7 7')}</button><span class="num">검색 결과 ${i+1} / ${n}</span><button class="press" data-nx="${i+1}" aria-label="다음 종목" ${i<n-1?'':'disabled'}>${arrow('M9 5l7 7-7 7')}</button></div>`:''};
+// 분봉은 따로 받는다. 봉이나 종목을 바꾼 뒤 늦게 온 답은 버린다
+async function bars(){const v=VS,n=++bNo;let r=null,err='';try{r=await get(`/api/bars/${encodeURIComponent(v.sym)}?tf=${v.tf}`)}catch(e){err=e.message}if(n!==bNo||v.k!==SH)return;if(r||!v.r){v.r=r;v.err=err}bDraw()}
+function bDraw(){const v=VS,s=v?.s;if(!s||v.k!==SH||!$('#bc'))return;const r=v.tf?v.r:null,p=s.pick,w=v.tf===5?s.wave:null,q=r?.spot;let h;
+ $('#hp').innerHTML=head(s.n,[...s.themes,s.market==='KOSDAQ'?'코스닥':'코스피'].join(' · '),r?.live?r.price:s.p,r?.live?r.price/(s.p/(1+s.chg))-1:s.chg);
+ $$('[data-vt]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vt===v.tf));$('#w5').hidden=!!(w&&r);
+ if(!v.tf)h=chart(s.chart,p?[[p.stop,'손절선','#3182f6']]:[],210);
+ else if(!r)h=`<p class="nil">${esc(v.err||'분봉을 불러오는 중이에요.')}</p>`;
+ else{const d=r.chart.d,buy=w?w.entry:q?.top,cut=w?w.stop:q?.low,nm=w?'살 자리':q?.kind==='over'?'넘은 선':'넘을 선';
+  h=chart(r.chart,buy?[[buy,nm,'#191f28'],[cut,'손절선','#3182f6']]:[],240,'선')+`<div class="tm num"><span>${d[0][0]}</span><span>${r.live?'10초마다 갱신 · ':''}${d.at(-1)[0]}</span></div>`
+  +(buy?`<p class="why">${esc(w?w.line:q.text)}</p>${lv([[nm,won(buy),'up'],['손절선',won(cut),'dn'],w?['1차 목표',won(w.t1)]:['지금 사면 손절',pct(cut/r.price-1),'dn']])}<p class="hint" style="margin-top:8px">${w?'5분봉 3파 자리로 계산한 값이에요.':`${nm}은 직전 20봉의 고점, 손절선은 최근 10봉의 저점이에요. 참고용이에요.`}</p>`:'<p class="hint" style="margin-top:8px">봉이 아직 모자라 자리를 계산하지 못했어요. 더 짧은 분봉으로 바꿔 보세요.</p>')}
+ $('#bc').style.opacity='';$('#bc').innerHTML=h}
+function bTf(t){VS.tf=t;VS.r=null;VS.err='';bNo++;bDraw();if(t)bars()}
+setInterval(()=>{if(dlg.open&&VS?.k===SH&&VS.tf&&VS.r?.live&&!document.hidden)bars()},10000)
 async function check(n){const k=SH,e=$('#ck');e.innerHTML='<p class="nil">확인하는 중이에요.</p>';try{const r=await get('/api/check?q='+encodeURIComponent(n));if(k!==SH)return;const L=(r.days||[]).filter(d=>d.names?.length);e.innerHTML=`<h3>최근 15일</h3>${L.map(d=>`<div class="st"><span><b>${md(d.date)}</b><small>${d.names.map(esc).join(', ')}</small></span><span>${P(d.change)}<small>${d.stage==='early'?'노려볼 자리':'이미 오른 날'}</small></span></div>`).join('')||'<p class="nil">최근 15일에는 걸린 타법이 없어요.</p>'}`}catch{if(k===SH)e.innerHTML=LOST}}
 // ---------- 누르기 ----------
 document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b)return;const d=b.dataset,g=b.closest('.seg');
  if(qClick(b,d))return;
  if(d.t){open[d.t]=!open[d.t];b.setAttribute('aria-expanded',open[d.t]);b.nextElementSibling.classList.toggle('open',open[d.t])}
- else if(d.s)detail(d.s);
+ else if(d.s)b.closest('#qr')?detail(d.s,qView(),R.rows.map(x=>x.s)):detail(d.s);
+ else if(d.vt)bTf(+d.vt);
+ else if(d.nx)detail(VS.list[+d.nx],VS.tf,VS.list,true);
  else if(d.ck)check(d.ck);
  else if(d.m)d.m==='past'?pastSheet():waveSheet();
  else if(d.c){sel=d.c;$$('#cal [data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));day()}
@@ -291,6 +312,8 @@ function qShow(){const E=R?.each||[];$$('#qb [data-n]').forEach(e=>e.textContent
  $('#qr').innerHTML=`<div class="mt"><h2>맞는 종목</h2>${R?`<span class="hint num">${R.total.toLocaleString()}개 중 ${R.n.toLocaleString()}개</span>`:''}</div>${qPool()}${qErr?`<p class="nil">${esc(qErr)}</p>`:!Q.c.length?'<p class="nil">아직 조건이 없어요.</p>':!R?'<p class="nil">찾는 중이에요.</p>':!R.total?'<p class="nil">전 종목 자료를 모으고 있어요. 처음 한 번만 15분쯤 걸려요.</p>':R.rows.length?R.rows.map(sRow).join('')+(R.n>R.rows.length?`<p class="hint" style="margin-top:8px">거래대금이 큰 ${R.rows.length}개만 보여요. 조건을 더 넣으면 좁혀져요.</p>`:''):'<p class="nil">맞는 종목이 없어요. 숫자가 작은 조건부터 느슨하게 바꿔 보세요.</p>'}`}
 // 분봉 조건이 있으면 전 종목이 아니라 후보 안에서 찾았다는 것과, 봉이 모자란 조건을 알린다
 function qPool(){if(!R||R.pool==null)return'';const L=R.lack.map((x,i)=>x?LT(i):'').filter(Boolean).join(', ');return`<p class="hint" style="margin-bottom:8px">${!R.pool?'분봉을 모으는 중이에요. 켠 뒤 2분쯤 걸려요.':`분봉 조건은 거래가 몰린 ${R.pool.toLocaleString()}개 안에서 찾아요.${L?` ${L} 조건은 아직 봉이 모자라 계산하지 못했어요. 짧은 분봉이나 짧은 이평선으로 바꿔 보세요.`:''}`}</p>`}
+// 결과에서 종목을 열 때 보여줄 봉: 조건에 쓴 분봉 중 가장 짧은 것. 일봉 조건뿐이면 일봉
+function qView(){const t=Q.c.map(c=>+c.tf||(CI[c.id].w===3?5:0)).filter(Boolean);return t.length?Math.min(...t):0}
 function qDraw(){const gs=groups(Q.c),ex=gs.map(g=>g.map(([c,i])=>(c.not?'제외 ':'')+LT(i)).join(' 또는 ')).map((t,i)=>gs[i].length>1&&gs.length>1?`(${t})`:t).join(' 그리고 ');
  $('#qn').innerHTML=[...PRE.map((x,i)=>['p'+i,x[0]]),...SV.map((x,i)=>['s'+i,x.n])].map(([k,n])=>`<button class="chip press" data-ql="${k}" aria-pressed="${n===Q.n}">${esc(n)}</button>`).join('')+'<button class="chip press" data-ql="new">+ 새로 만들기</button>';
  $('#qb').innerHTML=`<div class="mt"><h2>${esc(Q.n)}</h2><b class="cnt num"></b></div>${seg('qm',[[0,'전체'],[1,'코스피'],[2,'코스닥']],Q.mk)}

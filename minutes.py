@@ -65,3 +65,37 @@ def groups(store, size):
     items = [(s, b) for s, b in list(store.items()) if len(b)]
     day = max((b.d[-1] // 1440 for _, b in items), default=0)
     return {s: group(b, size) for s, b in items if b.d[-1] // 1440 == day}
+
+
+def view(b, size, n=72):
+    """1분봉 묶음을 종목 화면에 그릴 분봉 차트와 지금 자리로 바꾼다."""
+    g = group(b, size)
+    a, sums = max(0, len(g) - n), [0.0]
+    for c in g.c:
+        sums.append(sums[-1] + c)
+    ma = {k: [round((sums[i + 1] - sums[i + 1 - k]) / k, 1) if i + 1 >= k else None for i in range(a, len(g))] for k in (5, 20, 60)}
+    return {"d": [[label(g.d[i]), g.o[i], g.h[i], g.l[i], g.c[i], round(g.v[i])] for i in range(a, len(g))], "ma": ma}, spot(g)
+
+
+def label(d):
+    day = dt.date.fromordinal(d // 1440)
+    return f"{day.month}/{day.day} {d % 1440 // 60:02d}:{d % 60:02d}"
+
+
+NEAR = 1.003            # [추정] 최근 3개 봉 저가가 20선 위 0.3% 안까지 내려왔으면 20선에 닿은 것으로 본다
+
+
+def spot(g):
+    """지금 봉이 어떤 자리인지와 참고할 두 선. 넘을 선 = 직전 20봉 고점, 손절선 = 최근 10봉 저점 [추정]."""
+    if len(g) < 21:
+        return None
+    c, m20, top, low = g.c[-1], sum(g.c[-20:]) / 20, max(g.h[-21:-1]), min(g.l[-10:])
+    if c > top:
+        kind, text = "over", "직전 20봉 고점을 넘었어요. 이 선 위에서 버티는지 보세요."
+    elif c < m20:
+        kind, text = "wait", "20선 아래예요. 20선을 다시 넘을 때까지 기다려요."
+    elif min(g.l[-3:]) <= m20 * NEAR:
+        kind, text = "hold", "20선까지 내려와서 버티는 중이에요. 손절선이 얼마나 가까운지 보세요."
+    else:
+        kind, text = "rest", "20선 위에 있어요. 넘을 선을 거래량과 함께 넘는지 보세요."
+    return {"kind": kind, "text": text, "top": top, "low": low}

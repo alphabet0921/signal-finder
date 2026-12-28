@@ -14,7 +14,7 @@ from fastapi import Body, FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, daily, flows, intraday, lessons, lock, market, mock, morning, pre_rules, rules, screener, themes, trade
+import cases, daily, flows, intraday, lessons, lock, market, minutes, mock, morning, pre_rules, rules, screener, themes, trade
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -747,6 +747,46 @@ async def api_stock(sym: str):
                                   for s in sigs if s.rule in distinct(sigs)],
                          "kind": kind, "pick": {k: card[k] for k in ("stop", "target", "extra", "price")} if card else None,
                          "wave": watch._card(sym, w) if w else None})
+
+
+seen_bars: dict[str, tuple] = {}   # 종목 화면에서 연 1분봉 {종목: (받은 시각, 봉, 요청한 개수)}
+
+
+async def minute_bars(sym, want, live):
+    """모아 둔 1분봉에 방금 것을 이어 붙인다. 후보가 아닌 종목은 그 자리에서 want 개를 받는다."""
+    at, b, had = seen_bars.get(sym, (0, None, 0))
+    kept = watch.m1.get(sym)
+    if not toss_client:
+        return kept
+    if b and (kept or had >= want) and time.time() - at < (8 if live else 600):
+        return b
+    base = kept or (b if had >= want else None)
+    raw = await toss_client.minute_candles(sym, 200 if base else want)
+    if base and raw and minutes.stamp(raw[0]["t"]) > base.d[-1] + 1:      # 사이가 비었으면 이어 붙이지 않는다
+        base, raw = None, await toss_client.minute_candles(sym, want)
+    b = minutes.join(base, minutes.pack(raw)) if raw else base
+    if len(seen_bars) > 60:
+        seen_bars.clear()
+    if b:
+        seen_bars[sym] = (time.time(), b, want)
+    return b
+
+
+@app.get("/api/bars/{sym}")
+async def api_bars(sym: str, tf: int = 5):
+    """종목 화면의 분봉 차트."""
+    if tf not in minutes.SIZES or sym not in daily.data:
+        return JSONResponse({"error": "이 종목은 분봉을 볼 수 없어요."}, status_code=404)
+    now = dt.datetime.now(KST)
+    live = now.weekday() < 5 and intraday.OPEN <= now.time() <= intraday.CLOSE
+    try:
+        b = await minute_bars(sym, min(1200, max(200, tf * 140)), live)
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
+        return JSONResponse({"error": "분봉을 받지 못했어요. 잠시 뒤 다시 눌러 주세요."}, status_code=502)
+    if not b or len(b) < 2:
+        return JSONResponse({"error": "이 종목은 아직 분봉이 없어요."}, status_code=404)
+    chart, spot = minutes.view(b, tf)
+    return JSONResponse({"tf": tf, "live": live and not MOCK, "price": b.c[-1], "chart": chart, "spot": spot})
 
 
 CHECK_DAYS = 15
