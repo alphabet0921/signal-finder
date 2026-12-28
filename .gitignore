@@ -4,3 +4,12 @@ __pycache__/
 themes.json
 morning.json
 signals.json
+daily.bin
+market.json
+flows.json
+trade.json
+*.tmp
+auth.json
+names.json
+groups.json
+groups.json.bad

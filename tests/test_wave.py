@@ -92,6 +92,9 @@ class FakeToss:
     async def rankings(self, typ, dur):
         return [{"symbol": "A", "price": {"basePrice": "360000"}}, {"symbol": "ETF", "price": {"basePrice": "1"}}]
 
+    async def older_minutes(self, sym, before):
+        return [x for x in await self.minute_candles(sym, 10 ** 9) if x["t"] <= before][-200:]
+
     async def minute_candles(self, sym, count):
         self.calls += 1
         out = []
@@ -127,3 +130,21 @@ def test_theme_labels_prefer_narrow():
     S = [dict(sectorId="1", name="IT", depth=0, parentSectorId=None), dict(sectorId="2", name="반도체", depth=1, parentSectorId="1"),
          dict(sectorId="3", name="HBM", depth=2, parentSectorId="2"), dict(sectorId="4", name="로봇", depth=1, parentSectorId=None)]
     assert themes.label(S, {"1": ["A", "B"], "2": ["A", "B"], "3": ["A"], "4": ["A"]}) == {"A": ["HBM", "로봇"], "B": ["반도체"]}
+
+
+def test_minutes_are_kept_and_backfilled():
+    """새로 본 종목은 옛 분봉을 한 쪽씩 이어 받고, 다 받으면 멈춘다. 후보에서 빠진 종목은 버린다."""
+    import asyncio, minutes
+    day = lambda d: [{"t": f"2026-12-{d}T{9 + i // 12:02d}:{i % 12 * 5:02d}", "o": 100, "h": 101, "l": 99, "c": 100, "v": 5} for i in range(72)]
+    toss = FakeToss([x for d in (17, 18, 21, 22, 23) for x in day(d)])
+    w = intraday.Watch({"A": "가"})
+    w.m1["옛"] = w.bars["옛"] = None
+    asyncio.run(intraday.cycle(toss, w))
+    assert set(w.m1) == {"A"} and len(w.m1["A"]) == 800 + 199 and intraday.short(w)
+    for _ in range(12):
+        asyncio.run(intraday.cycle(toss, w))
+    b = w.m1["A"]
+    assert len(b) == 72 * 5 * 5 and not intraday.short(w) and list(b.d) == sorted(set(b.d))
+    calls = toss.calls
+    asyncio.run(intraday.cycle(toss, w))
+    assert toss.calls == calls + 1

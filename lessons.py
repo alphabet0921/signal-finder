@@ -6,7 +6,7 @@
 from __future__ import annotations
 import datetime as dt, functools, random
 
-import rules
+import cases, rules
 
 QUIZ_PER_RULE = 3
 MAX_SEED = 60
@@ -265,6 +265,6 @@ def build():
         s = sigs[rule]
         out.append({"rule": rule, "name": s.name, "channel": s.channel, "core": L["core"], "steps": L["steps"],
                     "stop": L["stop"], "take": L["take"], "trap": L["trap"], "story": s.story, "sources": s.sources,
-                    "chart": mk(c),
+                    "chart": mk(c), "when": cases.timing(rule),
                     "quiz": [{"chart": mk(q[2]), "match": list(q[3])} for q in (found[1:1 + QUIZ_PER_RULE] or found[:1])]})
     return out
