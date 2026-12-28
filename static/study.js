@@ -273,9 +273,9 @@ const mkQ=(x,chart,match,stock)=>({x,chart,stock,bad:false,opts:[nameOpts(x.name
 function pick(k){if(QZ.pick!=null)return;QZ.pick=k;const q=QZ.qs[QZ.i],r=q.x.rule;if(q.opts[QZ.st][k].ok)QZ.ok++;else q.bad=true;
  if(q.bad){PG.wrong[r]=1;if(!QZ.miss.includes(r))QZ.miss.push(r)}else if(QZ.st)delete PG.wrong[r];savePG();eduRender()}
 function nextQ(){QZ.pick=null;if(QZ.st)QZ.i++;QZ.st^=1;eduRender();top0()}
-function quizView(){if(RQ)return realView();const wr=E.filter(x=>PG.wrong[x.rule]),dn=E.filter(x=>PG.done[x.rule]);
- if(!QZ)return`<div class="card"><p class="q">실전 차트로 매매 연습</p><p class="core">실제 종목을 타법이 나왔던 날로 되감아요. 어떤 자리인지 먼저 맞히고, 언제 살지, 손절 기준, 며칠 뒤 대응까지 한 종목에 4문제씩 풀어요.</p>
-<button class="btn pri" onclick="startReal()">실전 연습 시작 (5종목)</button>${RE?`<p class="note">${RE}</p>`:''}</div><div class="card"><p class="q">차트 모양 맞히기</p><p class="core">차트마다 어떤 자리인지 맞히고, 이어서 언제 살지 골라요. 차트 ${QN}개에 ${QN*2}문제예요. 틀린 타법은 복습에 모아둘게요.</p>
+function quizView(){if(DQ)return drillView();if(RQ)return realView();const wr=E.filter(x=>PG.wrong[x.rule]),dn=E.filter(x=>PG.done[x.rule]);
+ if(!QZ)return`<div class="card"><p class="q">실전 차트로 매매 연습</p><p class="core"><b>단타</b>: 가상 100만원으로 1·3·5분봉을 실시간으로 보며 사고팔거나, 지난 차트 퀴즈를 풀어요.<br><b>일반</b>(주마카세·초절정): 타법이 나왔던 날로 되감아 어떤 자리인지, 언제 살지, 손절과 대응을 풀어요.</p>
+<button class="btn pri" onclick="openPaper()">단타 가상매매 (100만원)</button><button class="btn" onclick="startDrill()">단타 차트 퀴즈 (5문제)</button>${DE?`<p class="note">${DE}</p>`:''}<button class="btn pri" onclick="startReal()">일반 연습 (5종목)</button>${RE?`<p class="note">${RE}</p>`:''}</div><div class="card"><p class="q">차트 모양 맞히기</p><p class="core">차트마다 어떤 자리인지 맞히고, 이어서 언제 살지 골라요. 차트 ${QN}개에 ${QN*2}문제예요. 틀린 타법은 복습에 모아둘게요.</p>
 <button class="btn" onclick="startQuiz('all')">전체 타법으로 시작</button>${dn.length>=3?`<button class="btn" onclick="startQuiz('done')">배운 타법만 (${dn.length}개)</button>`:''}${wr.length?`<button class="btn" onclick="startQuiz('wrong')">틀린 타법 복습 (${wr.length}개)</button>`:''}</div>`;
  const n=QZ.qs.length;
  if(QZ.i>=n)return`<div class="card"><p class="q">퀴즈 끝</p><div class="big">${QZ.ok} / ${n*2}</div>${QZ.miss.length?'<p class="core">틀린 타법을 눌러 다시 배워보세요.</p>':'<p class="core">전부 맞혔어요.</p>'}<button class="btn pri" onclick="QZ=null;eduRender();top0()">퀴즈 다시 고르기</button></div>`+
@@ -313,6 +313,20 @@ ${q.map((o,k)=>`<button class="ans ${!done?'':o.ok?'good':k===p?'miss':''}" ${do
 ${done?`<p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요'}</p><p class="story" style="margin-top:8px">${why}</p>${st===3?`<div class="trap" style="background:#e8f3ff;color:#1b3a6b"><b style="color:#1b64da">${RQ.mock?'연습용 가짜 종목':'실제 결과'}</b>${ESC(c.stock)} · ${c.date} · ${c.after}일 뒤 ${pct(c.ret)}</div>`:''}<button class="btn pri" onclick="nextReal()">${!st?'그럼 언제 살까요?':st<3?'다음':RQ.i+1<n?'다음 종목':'결과 보기'}</button>`:''}</div>`}
 function render(){$el('ttl').textContent=T==='con'?'개념 정리':'타법 학습';if(T==='edu')return eduRender();$el('meta').textContent=`개념 ${CONCEPTS.reduce((n,x)=>n+x.items.length,0)}개`;$el('chips').innerHTML=conChips();$el('main').innerHTML=conView()}
 // 바깥 화면에서 부르는 문
+// ---------- 단타 자리 연습 ----------
+let DQ=null,DE='';
+const DA={break:'돌파 매수',pull:'눌림 매수',skip:'안 산다'};
+async function startDrill(){DE='차트 불러오는 중…';eduRender();try{const r=await fetch('/api/drill',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+  if(!j.cases.length){DE='아직 문제로 낼 5분봉이 없어요. 장중 감시가 한 번 돈 뒤에 다시 눌러주세요.';return eduRender()}
+  DE='';DQ={c:j.cases,i:0,ok:0,pick:null,mock:j.mock}}catch(e){DE='못 불러왔어요. 다시 눌러주세요.'}eduRender();top0()}
+function drillPick(k){if(DQ.pick)return;DQ.pick=k;if(k===DQ.c[DQ.i].answer)DQ.ok++;eduRender()}
+function drillView(){const n=DQ.c.length,w=v=>Math.round(v).toLocaleString('ko-KR'),pc=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
+ if(DQ.i>=n)return`<div class="card"><p class="q">연습 끝</p><div class="big">${DQ.ok} / ${n}</div><p class="core">정답은 조건 규칙의 판단이에요. 규칙대로 골라도 손절이 날 수 있어요.</p><button class="btn pri" onclick="DQ=null;startDrill()">새 문제 풀기</button><button class="btn" onclick="DQ=null;eduRender();top0()">끝내기</button></div>`;
+ const q=DQ.c[DQ.i],p=DQ.pick,ok=p===q.answer;
+ const res=q.end==='target'?'1차 익절가에 먼저 닿았어요':q.end==='stop'?'손절선에 먼저 닿았어요':q.end==='open'?'1시간 안에 익절도 손절도 안 닿았어요':'그 뒤 1시간';
+ return`<button class="back" onclick="DQ=null;eduRender();top0()">‹ 그만하기</button><div class="card"><p class="q">마지막 봉에서 어떻게 할까요?</p>${candles(p?q.after:q.question)}<p class="note">${DQ.i+1} / ${n}${DQ.mock?' · 연습용 가짜 데이터':''}${p?` · ${ESC(q.stock)} ${q.day}`:''}</p>
+${Object.entries(DA).map(([k,t])=>`<button class="ans ${!p?'':k===q.answer?'good':k===p?'miss':''}" ${p?'disabled':''} onclick="drillPick('${k}')">${t}</button>`).join('')}
+${p?`<p class="res ${ok?'':'up'}">${ok?'맞았어요':'아쉬워요. 규칙상 정답은 ‘'+DA[q.answer]+'’'}</p><ul>${q.why.map(x=>`<li>${x}</li>`).join('')}</ul>${q.plan?`<p class="story">매수 ${w(q.plan.entry)}원 · 손절 ${w(q.plan.stop)}원 · 1차 익절 ${w(q.plan.t1)}원</p>`:''}<p class="story">${res}. 이후 최고 ${pc(q.high)}, 최저 ${pc(q.low)}</p><button class="btn pri" onclick="DQ.i++;DQ.pick=null;eduRender();top0()">${DQ.i+1<n?'다음 문제':'결과 보기'}</button>`:''}</div>`}
 window.Study={
  count:()=>({learned:Object.keys(PG.done).length,concepts:CONCEPTS.reduce((n,x)=>n+x.items.length,0)}),
  open(host,tab,title){onStudyTitle=title;if(!ROOT){ROOT=host.attachShadow({mode:'open'});ROOT.innerHTML=`<style>${STUDY_CSS}</style><div class="study"><div class="meta" id="meta"></div><div class="chips" id="chips"></div><main id="main"></main></div>`}

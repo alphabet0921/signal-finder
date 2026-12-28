@@ -66,7 +66,7 @@ svg.ch{display:block;width:100%;height:auto;margin-top:12px}
 .do{margin-top:10px;background:#e8f3ff;color:#123f86;border-radius:16px;padding:13px 15px;font-size:15px;min-height:96px}.do b{display:block;font-size:16px}
 .ico{flex:none;width:42px;height:42px;border-radius:14px;background:#e8f3ff;color:var(--blue);display:grid;place-items:center}.ico svg{width:22px;height:22px}
 nav{position:fixed;z-index:5;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 32px),420px);height:68px;transform:translateX(-50%);display:flex;padding:6px;border-radius:34px;background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 8px 28px rgba(25,31,40,.14),0 1px 3px rgba(25,31,40,.08);touch-action:none;user-select:none;-webkit-user-select:none}
-#pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:28px;background:#e8f3ff;transition:transform .32s var(--ease)}
+#pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:28px;background:#e8f3ff;transition:transform .32s var(--ease)}
 nav.drag #pill{transition:transform .08s linear}
 nav button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--mut);border-radius:28px;transition:color .25s;touch-action:none}
 nav svg{width:24px;height:24px;transition:transform .42s var(--spring)}nav button.on{color:#1b64da}nav button.on svg{transform:translateY(-1px) scale(1.1)}
@@ -84,7 +84,7 @@ dialog::backdrop{background:rgba(25,31,40,.45);opacity:0;transition:opacity .3s}
 .map button,.map p{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,1.05fr);align-items:center;width:100%;padding:0 8px;text-align:right;white-space:nowrap}.map p{font-size:13px;color:var(--mut);line-height:18px}.map p :first-child,.map button b:first-child{text-align:left}
 .map button{height:max(31px,calc((30svh - 96px)/5));border-radius:11px;font-size:15px}.map button:active{background:var(--soft)}.map button b:first-child{font-size:16px}.map i{font-style:normal;color:var(--sub)}
 .x{justify-self:end;font-weight:700;border-radius:8px;padding:1px 7px;font-size:15px;line-height:1.5}
-#tm{margin:8px 0 18px}h2.big{font-size:23px;margin:0 4px;line-height:1.35}
+#tm{margin:8px 0 18px}#tm button{padding:0 2px;font-size:14px}.note2{margin:0 4px 12px;font-size:14px;color:var(--mut)}h2.big{font-size:23px;margin:0 4px;line-height:1.35}
 .mh{display:flex;align-items:center;justify-content:space-between}.mh button{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--sub)}.mh button:disabled{opacity:.25}.mh svg{width:22px;height:22px}
 .cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:4px -8px 10px;text-align:center}.cal>span{font-size:13px;color:var(--mut);padding-bottom:2px}
 .cal button,.cal div{min-height:60px;border-radius:13px;padding:3px 0;text-align:center;font-size:13px;line-height:1.4;color:#a0a9b4}.cal button{background:var(--soft);color:var(--tx)}.cal button.u{background:#fff0f1}.cal button.d{background:#edf4ff}.cal button b,.cal button em{display:block;font-style:normal;white-space:nowrap}.cal button i{font-style:normal;color:var(--sub)}.cal button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--blue)}
@@ -110,7 +110,7 @@ input{font:16px Pretendard,sans-serif;color:var(--tx)}#qf,#qnm{width:100%;height
 .say{margin:8px 0 6px;padding:14px 16px;border-radius:16px;background:#f4f8ff;color:var(--sub)}.say small{float:right;font-size:16px;font-weight:700;color:#1b64da}
 .stp{display:flex;align-items:center;gap:8px;padding:8px 0}.stp label,.stp .lb{flex:1;font-weight:600}.stp>button:not(.sw){flex:none;width:46px;height:46px;border-radius:15px;background:var(--soft);font-size:22px;text-align:center;color:var(--sub)}.stp>span:not(.lb){flex:none;display:flex;align-items:center;gap:3px;font-size:15px;color:var(--sub)}.stp input{width:78px;height:46px;border:0;border-radius:12px;background:var(--soft);text-align:center;font-weight:700}
 .sw{flex:none;width:54px;height:44px;display:flex;align-items:center}.sw i{position:relative;width:54px;height:32px;border-radius:16px;background:#c9d0d8;transition:background .2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .34s var(--spring)}.sw[aria-checked=true] i{background:var(--blue)}.sw[aria-checked=true] i::after{transform:translateX(22px)}
-#toast{position:fixed;z-index:6;left:50%;bottom:calc(94px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;gap:14px;align-items:center;min-height:48px;padding:0 18px;border-radius:24px;background:#333d4b;color:#fff;font-size:15px;white-space:nowrap;transition:.3s var(--ease)}#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#toast button{min-height:44px;font-weight:700;color:#90c2ff}
+#toast{position:fixed;inset:auto;margin:0;border:0;z-index:6;left:50%;bottom:calc(94px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;gap:14px;align-items:center;min-height:48px;padding:0 18px;border-radius:24px;background:#333d4b;color:#fff;font-size:15px;white-space:nowrap;transition:.3s var(--ease)}#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#toast button{min-height:44px;font-weight:700;color:#90c2ff}
 @media(max-width:350px){.box{padding:18px 16px}.go{padding:0 9px;font-size:14px}.hd h1{font-size:22px}.ix i{display:none}.map button,.map p{padding:0 5px}.map button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,::backdrop{animation:none!important;transition:none!important}}
 .nil b{display:block;color:var(--sub)}.cal button b,.map button b:first-child,.gr b{overflow:hidden;text-overflow:ellipsis}.cal button b{padding:0 3px}
@@ -120,16 +120,25 @@ input{font:16px Pretendard,sans-serif;color:var(--tx)}#qf,#qnm{width:100%;height
 select{width:100%;height:50px;border:0;border-radius:16px;background:var(--soft);padding:0 14px;font:600 16px Pretendard,sans-serif;color:var(--tx)}
 .err{background:#fff0f1;color:#d22030;border-radius:16px;padding:12px 16px;font-size:14px;margin-bottom:12px}
 .find{position:relative;margin-bottom:14px}.find input{width:100%;height:50px;border:0;border-radius:18px;background:#fff;padding:0 18px}.find div{background:#fff;border-radius:18px;margin-top:6px;padding:4px 18px}.find div:empty{display:none}
+.gc{display:block;width:100%}.gc .mt b{font-size:19px;letter-spacing:-.03em}.gc small{display:block;font-size:14px;color:var(--sub);margin-top:4px;line-height:1.5}
+#vw{margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;transform:none;transition:none;background:var(--bg)}#vw[open]{display:flex}#vw>*{width:100%;max-width:480px;margin-inline:auto;flex:none}
+.vh{display:flex;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px 6px}.vh button{width:44px;height:44px;display:grid;place-items:center}.vh button svg{width:24px}.vh b{flex:1;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vh span{font-size:15px;font-weight:600;color:var(--sub)}
+#vt{padding:0 16px 8px}#vw>#vd{flex:1 1 0;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}#vd::-webkit-scrollbar{display:none}#vd:focus{outline:0}
+.sl{flex:none;width:100%;height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-align:start;scroll-snap-stop:always;padding:0 12px 12px}.sl .box{margin:0;padding:18px 16px}.sl svg.ch{margin-top:8px}.sl .inf{margin-top:12px}
+.jump{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}.jump::-webkit-scrollbar{display:none}.jump button{flex:none;min-height:48px;padding:4px 13px;border-radius:14px;background:var(--soft);font-size:14px;font-weight:600;text-align:center;line-height:1.35}.jump small{display:block;font-size:13px}.jump button[aria-current=true]{background:#e8f3ff;box-shadow:inset 0 0 0 1.5px var(--blue)}
+textarea{display:block;width:100%;min-height:150px;margin-top:12px;border:0;border-radius:16px;background:var(--soft);padding:14px 16px;font:16px/1.6 Pretendard,sans-serif;color:var(--tx);resize:vertical}textarea:focus-visible{outline:2px solid var(--blue)}.fi{width:100%;height:50px;margin-top:12px;border:0;border-radius:16px;background:var(--soft);padding:0 16px}
 </style></head><body>
 <div class="wrap">
  <section id="s0"><div class="hd"><h1>오늘의 시장</h1></div><div id="v0"></div></section>
- <section id="s1"><div class="hd"><h1>매매</h1></div><div class="seg" id="tm" role="group" aria-label="매매 종류"><i></i><button data-v="0">종가베팅</button><button data-v="1">단타</button><button data-v="2">단기스윙</button></div><div id="v1"></div><div id="v2" hidden></div><div id="v3" hidden></div></section>
+ <section id="s1"><div class="hd"><h1>매매</h1></div><div class="seg" id="tm" role="group" aria-label="매매 종류"><i></i><button data-v="0">종가베팅</button><button data-v="1">시초가 단타</button><button data-v="2">실시간 단타</button><button data-v="3">단기스윙</button></div><div id="v1"></div><div id="v2" hidden></div><div id="v4" hidden></div><div id="v3" hidden></div></section>
  <section id="s2"></section>
  <section id="s3"><div class="hd"><h1>검색식</h1></div><p class="nil">불러오는 중이에요.</p></section>
+ <section id="s4"><div class="hd"><h1>섹터별</h1><button class="go press" data-g="paste">한 번에 담기</button><button class="go press" data-g="new">+ 그룹</button></div><div id="g0"></div></section>
 </div>
 <nav aria-label="하단 메뉴"><div id="pill"></div></nav>
 <div id="toast" role="status"></div>
 <dialog id="dlg" aria-label="자세히 보기"><div class="grab"></div><div class="sheet" id="sheet" tabindex="-1" autofocus></div><button class="close press" id="close">닫기</button></dialog>
+<dialog id="vw" aria-label="종목 넘겨보기"></dialog>
 <script src="/study.js"></script>
 <script>
 'use strict';
@@ -228,6 +237,72 @@ function pastSheet(){const H=MN.history,a=MN.stats.pick,b=MN.stats.all,q=(x,i)=>
  sheet(`<h2>지난 결과</h2><p class="hint">시초가에서 얼마나 오르고 빠졌는지예요. 맞은 것도 틀린 것도 그대로 남겨요.</p>${a&&b&&a[0]>=30&&b[0]?`<p class="say">비슷한 자리 <b>${a[0].toLocaleString()}번</b>의 다음 날, 시초가보다 3% 넘게 오른 날이 <b>${q(a,1)}%</b>, 3% 넘게 빠진 날이 <b>${q(a,2)}%</b>였어요. 아무 날은 ${q(b,1)}%와 ${q(b,2)}%예요.</p><p class="hint">요즘 거래가 많은 종목의 과거로 센 거라 실제보다 좋게 나올 수 있어요. 수수료와 세금은 안 넣었어요.</p>`:''}${H.length?H.map(h=>`<h3>${md(h.asof)} 저녁 목록</h3>${h.rows.map(r=>`<div class="st"><span><b>${esc(r.stock)}</b><small>${LV[r.start]}${r.start==='below'?r.crossed?', 장중에 넘음':', 못 넘음':''}</small></span><span class="num"><small>최고 <span class="up">${pct(r.high)}</span> · 최저 <span class="dn">${pct(r.low)}</span></small><small>종가 ${pct(r.close)}</small></span></div>`).join('')}`).join(''):'<p class="nil">다음 장이 끝나면 쌓이기 시작해요.</p>'}`)}
 async function waveSheet(){const k=sheet('<h2>5분봉 3파 기록</h2><div id="wl"><p class="nil">불러오는 중이에요.</p></div>');try{const[a,b]=await Promise.all([get('/api/waves?past=ride'),get('/api/waves?past=break')]);if(k!==SH)return;const END={target:['목표까지 갔어요','up'],stop:['손절선을 먼저 깼어요','dn'],open:['진행 중이에요','']};
  $('#wl').innerHTML=[['5선 타기 시작',a.cards],['언덕 돌파',b.cards]].map(([t,L])=>`<h3>${t} ${L.length}번</h3>${L.map(c=>`<button class="st press" data-s="${esc(c.symbol)}"><span><b>${esc(c.stock)}</b><small class="num">${c.at} · ${won(c.paid)}원</small></span><span><b class="${END[c.end][1]}">${END[c.end][0]}</b><small class="num">최고 ${pct(c.best)}</small></span></button>`).join('')||'<p class="nil">오늘은 아직 없어요.</p>'}`).join('')}catch{if(k===SH)$('#wl').innerHTML=LOST}}
+// ---------- 실시간 단타: 5분봉 돌파·눌림 후보와 내 기록 ----------
+let LS=null,lErr=0,lSig='';
+async function loadL(){if(document.hidden||$('#v4').hidden)return;try{LS=await get('/api/waves');lErr=0}catch{lErr=1}const s=JSON.stringify([LS?.box,LS?.scanned_at,LS?.error,lErr]);if(s!==lSig){lSig=s;drawL()}}
+const getLog=()=>{try{return JSON.parse(localStorage.getItem('sf_log')||'[]')}catch{return[]}};
+const setLog=L=>{try{localStorage.setItem('sf_log',JSON.stringify(L));return true}catch{toast('이 브라우저에는 기록을 저장할 수 없어요');return false}};
+const net1=r=>r.sell/r.paid-1-.002*r.sell/r.paid;
+const lCard=s=>{const br=s.kind!=='pull',ready=s.stage==='ready';return`<div class="box">${head(s.stock,[...(s.themes||[]).slice(0,2),s.at+' 봉 기준'].join(' · '),s.price,s.change)}${chart(s.chart,[[s.top,br?'박스 상단':'직전 고점','#191f28'],[s.stop,'손절선','#3182f6']],190,'선')}
+<p class="why">${br?'돌파':'눌림'} ${ready?'대기':'확인'} · ${esc(s.line)}</p>${lv([['매수',won(s.entry)],['손절',won(s.stop),'dn'],['1차 익절',won(s.t1),'up']])}
+<h3>왜 지금인가</h3><ul class="why2">${s.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><h3>어떻게 대응하나</h3>${s.plan.map(([k,t])=>`<p class="txt"><b>${esc(k)}</b> ${esc(t)}</p>`).join('')}
+${ready?'':`<button class="add press" data-buy="${esc(s.symbol)}">샀어요, 기록하기</button>`}</div>`};
+function logBox(){const L=getLog(),sum=k=>{const x=L.filter(r=>r.sell&&r.kept===k);return x.length?`${x.length}번, 평균 ${pct(x.reduce((a,r)=>a+net1(r),0)/x.length)}`:'아직 없음'};
+ return`<div class="box"><h2>내 기록</h2><p class="txt">규칙 지킴: ${sum('지킴')}<br>규칙 어김: ${sum('어김')}</p><p class="hint">거래세 0.2%를 뺀 값이에요(수수료 제외). 기록은 이 휴대폰에만 남아요.</p></div>`+
+ L.slice(0,30).map(r=>`<div class="box"><h3 style="margin-top:0">${esc(r.stock)} <small>${esc(r.day.slice(5))} ${esc(r.time)}</small></h3><p class="txt">매수 ${won(r.paid)}원 · 손절 ${won(r.stop)} · 익절 ${won(r.t1)}${r.sell?` · 결과 ${P(net1(r))}`:''}</p><div class="two"><button class="press" data-lg="sell" data-id="${r.id}">${r.sell?'매도가 '+won(r.sell):'매도가 적기'}</button><button class="press" data-lg="kept" data-id="${r.id}">${r.kept?'규칙 '+r.kept:'지킴/어김'}</button><button class="press" data-lg="del" data-id="${r.id}">지우기</button></div></div>`).join('')}
+function drawL(){const e=$('#v4');if(!LS){e.innerHTML=(lErr?LOST:'<p class="nil">불러오는 중이에요.</p>')+logBox();return}
+ const L=LS.box||[];
+ e.innerHTML=`<h2 class="big">${L.length?`지금 볼 자리는 ${L.length}개예요`:'지금은 맞는 자리가 없어요'}</h2><p class="lead">9시 10분부터 5분봉 돌파·눌림을 찾아요. 최대 5개예요.</p>${lErr?'<p class="err">서버 연결이 끊겼어요.</p>':''}${LS.error?`<p class="err">${esc(LS.error)}</p>`:''}<p class="note2">${LS.mock?'연습 데이터 · ':''}${LS.scanned_at?LS.scanned_at.slice(11,16)+' 확인 · ':''}조건 숫자는 추정값이라 수익이 검증되지 않았어요.</p>${L.map(lCard).join('')}${logBox()}`}
+function liveClick(d){
+ if(d.buy){const s=LS?.box.find(x=>x.symbol===d.buy);if(!s)return true;const paid=+String(prompt(`${s.stock} 실제 매수가`,s.entry)||'').replace(/,/g,'');if(!(paid>0))return true;
+  const now=new Date();if(setLog([{id:Date.now(),day:now.toLocaleDateString('en-CA'),time:now.toTimeString().slice(0,5),stock:s.stock,paid,stop:s.stop,t1:s.t1,why:s.reasons,sell:null,kept:''},...getLog()])){drawL();toast('기록했어요')}return true}
+ if(d.lg){const L=getLog(),r=L.find(x=>x.id===+d.id);if(!r)return true;
+  if(d.lg==='sell'){const v=prompt('평균 매도가',r.sell||'');if(v==null)return true;r.sell=+v.replace(/,/g,'')||null}
+  else if(d.lg==='kept')r.kept=r.kept==='지킴'?'어김':'지킴';
+  else{if(!confirm('이 기록을 지울까요?'))return true;L.splice(L.indexOf(r),1)}
+  setLog(L);drawL();return true}
+ return false}
+// ---------- 단타 가상매매: 가상 100만원, 실시간 1·3·5분봉. 진짜 주문은 없다 ----------
+const SEED=1000000,FEE=.002;
+let PT=null,PS=null,PTF=1,PTIMER=0,PK=0,PERR='',PBUSY=0;const PQ={};
+const acct=()=>{try{const a=JSON.parse(localStorage.getItem('sf_paper'));if(a&&a.pos&&Array.isArray(a.trades))return a}catch{}return{cash:SEED,pos:{},trades:[]}};
+const saveA=a=>{try{localStorage.setItem('sf_paper',JSON.stringify(a))}catch{toast('이 브라우저에는 저장할 수 없어요')}};
+async function openPaper(){PK=sheet('<h2>단타 가상매매</h2><div id="pp"></div>');clearInterval(PTIMER);let cand=[];PERR='';
+ try{cand=(await get('/api/waves')).box||[]}catch{}
+ if(PK!==SH)return;PT={cand:cand.map(x=>[x.symbol,x.stock])};const held=Object.keys(acct().pos);PS=PS||held[0]||PT.cand[0]?.[0]||null;drawP();tickP();
+ PTIMER=setInterval(()=>{if(PK!==SH||!dlg.open){clearInterval(PTIMER);return}if(!document.hidden)tickP()},5000)}
+async function tickP(){if(PBUSY)return;PBUSY=1;const want=PS,tf=PTF;
+ try{for(const s of new Set([want,...Object.keys(acct().pos)])){if(!s)continue;try{PQ[s]={...await get(`/api/paper/${encodeURIComponent(s)}?tf=${tf}`),tf};if(s===want)PERR=''}catch(e){if(s===want)PERR=e.message;if(PQ[s])PQ[s].live=false}}}finally{PBUSY=0}
+ if(PK!==SH)return;if(want!==PS||tf!==PTF)return tickP();if(document.activeElement?.id!=='pq')drawP()}
+function drawP(){const e=$('#pp');if(!e)return;const a=acct(),held=Object.entries(a.pos),val=held.reduce((n,[s,p])=>n+p.qty*(PQ[s]?.price??p.avg),0),total=a.cash+val,q=PS&&PQ[PS]?.tf===PTF?PQ[PS]:null,pos=a.pos[PS];
+ const names=new Map([...held.map(([s,p])=>[s,p.name]),...(PT?.cand||[])]);if(q)names.set(PS,q.name);
+ const stopHit=pos&&q&&pos.stop&&q.price<=pos.stop;
+ e.innerHTML=`${lv([['총자산',won(total)],['수익률',pct(total/SEED-1),cls(total-SEED)],['남은 현금',won(a.cash)]])}
+<p class="hint" style="margin:8px 0">진짜 주문은 나가지 않아요. 가격은 5초마다 다시 받아요.</p>
+<div class="chips" style="margin:0 0 8px;padding:0">${[...names].map(([s,n])=>`<button class="chip press" data-pp="sym" data-v="${esc(s)}" aria-pressed="${s===PS}">${esc(n)}</button>`).join('')}<button class="chip press" data-pp="find">+ 종목 찾기</button></div>
+${seg('ptf',[[1,'1분'],[3,'3분'],[5,'5분']],PTF)}
+${PERR?`<p class="err" style="margin-top:10px">${esc(PERR)}</p>`:''}
+${!PS?'<p class="nil">지금 후보가 없어요. 종목 찾기로 골라주세요.</p>':!q?'<p class="nil">불러오는 중이에요.</p>':`<div style="margin-top:12px">${head(q.name,`${q.at} 가격${q.live?'':' · 장중이 아니라 주문 안 돼요'}${q.mock?' · 연습 데이터':''}`,q.price,pos?q.price/pos.avg-1:null)}</div>${chart(q.chart,pos?[[pos.avg,'내 평단','#191f28'],[pos.stop,'손절선','#3182f6']]:[],200,'선')}
+${pos?`<p class="txt">보유 ${pos.qty}주 · 평단 ${won(pos.avg)}원 · 손절 ${won(pos.stop)}원 · 평가 ${P(q.price/pos.avg-1)}</p>${stopHit?'<p class="err">손절선에 닿았어요. 계획대로라면 지금 파는 자리예요.</p>':''}`:''}
+<div class="two">${[25,50,100].map(x=>`<button class="press" data-pp="buy" data-v="${x}" ${q.live?'':'disabled'}>${x}만원 매수</button>`).join('')}</div>
+<div class="two"><button class="press" data-pp="sell" data-v="0.5" ${pos&&q.live?'':'disabled'}>절반 매도</button><button class="press" data-pp="sell" data-v="1" ${pos&&q.live?'':'disabled'}>전량 매도</button></div>`}
+<h3>매도 기록 ${a.trades.length}번${a.trades.length?` · 합계 ${net(a.trades.reduce((n,t)=>n+t.pl,0))}원`:''}</h3>${a.trades.slice(0,20).map(t=>`<div class="st"><span><b>${esc(t.name)}</b><small class="num">${esc(t.at)} · ${t.qty}주 · ${won(t.avg)} → ${won(t.price)}</small></span><span><b class="${cls(t.pl)} num">${won(t.pl)}원</b><small class="num">${pct(t.ret)}</small></span></div>`).join('')||'<p class="nil">아직 없어요.</p>'}
+<button class="add press" data-pp="reset">100만원으로 다시 시작</button>`;setSeg($('#ptf'),[1,3,5].indexOf(PTF))}
+async function paperFind(){const t=prompt('종목 이름');if(!t)return;try{const r=await get('/api/find?q='+encodeURIComponent(t.trim()));if(!r.rows.length)return toast('그 이름의 종목을 못 찾았어요');const[s,n]=r.rows[0];PS=s;PT.cand=[[s,n],...PT.cand.filter(x=>x[0]!==s)];drawP();tickP()}catch(e){toast(e.message)}}
+function paperClick(b,d){
+ if(b.closest('.seg')?.id==='ptf'){PTF=+d.v;drawP();tickP();return true}
+ if(!d.pp)return false;const a=acct(),q=PQ[PS];
+ if(d.pp==='sym'){PS=d.v;drawP();tickP()}
+ else if(d.pp==='find')paperFind();
+ else if(d.pp==='reset'){if(confirm('잔고와 기록을 모두 지우고 100만원으로 다시 시작할까요?')){saveA({cash:SEED,pos:{},trades:[]});drawP()}}
+ else if(q?.live&&d.pp==='buy'){const qty=Math.floor(Math.min(+d.v*1e4,a.cash)/q.price);if(qty<1){toast('살 수 있는 수량이 없어요');return true}
+  const old=a.pos[PS];const def=old?old.stop:Math.round(q.price*.98),v=prompt(`${q.name} ${qty}주, ${won(q.price)}원\n손절 가격을 정하고 사세요`,def);if(v==null)return true;const stop=+v.replace(/,/g,'');
+  if(!(stop>0&&stop<q.price)){toast('손절 가격은 지금 가격보다 낮아야 해요');return true}
+  const n=(old?.qty||0)+qty;a.pos[PS]={name:q.name,qty:n,avg:((old?.qty||0)*(old?.avg||0)+qty*q.price)/n,stop};a.cash-=qty*q.price;saveA(a);drawP();toast(`${qty}주 가상 매수`)}
+ else if(q?.live&&d.pp==='sell'){const p=a.pos[PS];if(!p)return true;const qty=+d.v===1?p.qty:Math.max(1,Math.floor(p.qty/2)),got=qty*q.price*(1-FEE),pl=got-qty*p.avg;
+  a.cash+=got;p.qty-=qty;if(!p.qty)delete a.pos[PS];a.trades.unshift({name:p.name,qty,avg:p.avg,price:q.price,pl,ret:pl/(qty*p.avg),at:new Date().toTimeString().slice(0,5)});saveA(a);drawP();toast(`${qty}주 가상 매도`)}
+ return true}
+window.openPaper=openPaper;
 // ---------- 공부방 ----------
 $('#s2').innerHTML=`<div class="hd"><button id="rb" class="press" data-r="0" aria-label="공부방으로" hidden>${arrow('M15 5l-7 7 7 7')}</button><h1 id="rt">공부방</h1></div><div id="r0"></div><div id="r1" hidden></div>`;
 function room(i){if(!i){const n=Study.count();$('#r0').innerHTML=[['타법 학습','단계별 차트로 배우고 퀴즈로 확인해요',n.learned?`지금까지 ${n.learned}개 배움`:'첫 타법부터 시작해요','M3 17l5-6 3 3 4-7 6 5',1],['개념 정리','이평선, 캔들, 거래량을 쉬운 말로 풀어요',`개념 ${n.concepts}개`,'M12 7c-2-1.700-5-2-9-2v13c4 0 7 .3 9 2 2-1.700 5-2 9-2V5c-4 0-7 .3-9 2zM12 7v13',2]].map(x=>`<button class="box room press" data-r="${x[4]}"><span class="ico">${arrow(x[3])}</span><b>${x[0]}</b><span>${x[1]}</span><em>${x[2]}</em></button>`).join('');$('#rt').textContent='공부방'}
@@ -248,12 +323,12 @@ async function detail(sym,tf=0,list=[],flip=false){const k=flip?++SH:sheet('<p c
 <div id="w5">${w?`<h3>5분봉 3파 ${w.ride?'· 5선 타는 중':''}</h3><p class="txt">${esc(w.line)}</p>${chart(w.chart,[],190,'선')}${lv([[w.ride?'지금 매수':'언덕(매수)',won(w.entry)],['손절',won(w.stop),'dn'],['목표',won(w.t1),'up']])}`:''}</div>
 ${W.length?`<h3>${p?'왜 골랐나요':'걸린 타법'}</h3><ol>${W.map(story).join('')}${(p?.extra||[]).map((x,i)=>`<li><i>${W.length+i+1}</i><span><b>${esc(x[0])}</b>${esc(x[1])}<br><small style="font-size:13px;color:var(--mut)">보조 이유</small></span></li>`).join('')}</ol>`:'<p class="hint" style="margin-top:18px">오늘 걸린 타법은 없어요.</p>'}
 ${W.length?`<h3>언제 파나요</h3>${p?`<p class="txt">${s.kind==='swing'?`2~5일 들고 가요. ${won(p.target)}원에서 먼저 일부 팔고, 종가가 ${won(p.stop)}원 아래면 정리해요.`:`다음 날 아침에 팔아요. ${won(p.stop)}원 아래로 시작하면 바로 정리해요.`}</p>`:''}${W.map(x=>`<p class="txt"><b>${esc(x.name)}</b> 손절: ${esc(x.stop_rule)}${x.take_rule?` / 익절: ${esc(x.take_rule)}`:''}${x.trigger?` / 확인: ${esc(x.trigger)}`:''}</p>`).join('')}${srcs(W.flatMap(x=>x.sources||[]))}`:''}
-<div id="ck"><button class="add press" data-ck="${esc(s.n)}">최근 15일에 걸린 타법 보기</button></div>`;if(flip)$('#sheet').scrollTop=0;bDraw()}
+<button class="add press" data-g="pick" data-v="${esc(s.s)}">내 그룹에 담기</button><div id="ck"><button class="add press" data-ck="${esc(s.n)}">최근 15일에 걸린 타법 보기</button></div>`;if(flip)$('#sheet').scrollTop=0;bDraw()}
 const flipBar=v=>{const i=v.list.indexOf(v.sym),n=v.list.length;return n>1?`<div class="flip"><button class="press" data-nx="${i-1}" aria-label="앞 종목" ${i?'':'disabled'}>${arrow('M15 5l-7 7 7 7')}</button><span class="num">검색 결과 ${i+1} / ${n}</span><button class="press" data-nx="${i+1}" aria-label="다음 종목" ${i<n-1?'':'disabled'}>${arrow('M9 5l7 7-7 7')}</button></div>`:''};
 // 분봉은 따로 받는다. 봉이나 종목을 바꾼 뒤 늦게 온 답은 버린다
 async function bars(){const v=VS,n=++bNo;let r=null,err='';try{r=await get(`/api/bars/${encodeURIComponent(v.sym)}?tf=${v.tf}`)}catch(e){err=e.message}if(n!==bNo||v.k!==SH)return;if(r||!v.r){v.r=r;v.err=err}bDraw()}
 function bDraw(){const v=VS,s=v?.s;if(!s||v.k!==SH||!$('#bc'))return;const r=v.tf?v.r:null,p=s.pick,w=v.tf===5?s.wave:null,q=r?.spot;let h;
- $('#hp').innerHTML=head(s.n,[...s.themes,s.market==='KOSDAQ'?'코스닥':'코스피'].join(' · '),r?.live?r.price:s.p,r?.live?r.price/(s.p/(1+s.chg))-1:s.chg);
+ $('#hp').innerHTML=head(s.n,[...s.themes,s.market==='KOSDAQ'?'코스닥':'코스피'].join(' · '),r?.live?r.price:s.p,r?.live?r.price/(r.day>s.date?s.p:s.p/(1+s.chg))-1:s.chg);
  $$('[data-vt]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.vt===v.tf));$('#w5').hidden=!!(w&&r);
  if(!v.tf)h=chart(s.chart,p?[[p.stop,'손절선','#3182f6']]:[],210);
  else if(!r)h=`<p class="nil">${esc(v.err||'분봉을 불러오는 중이에요.')}</p>`;
@@ -266,7 +341,7 @@ setInterval(()=>{if(dlg.open&&VS?.k===SH&&VS.tf&&VS.r?.live&&!document.hidden)ba
 async function check(n){const k=SH,e=$('#ck');e.innerHTML='<p class="nil">확인하는 중이에요.</p>';try{const r=await get('/api/check?q='+encodeURIComponent(n));if(k!==SH)return;const L=(r.days||[]).filter(d=>d.names?.length);e.innerHTML=`<h3>최근 15일</h3>${L.map(d=>`<div class="st"><span><b>${md(d.date)}</b><small>${d.names.map(esc).join(', ')}</small></span><span>${P(d.change)}<small>${d.stage==='early'?'노려볼 자리':'이미 오른 날'}</small></span></div>`).join('')||'<p class="nil">최근 15일에는 걸린 타법이 없어요.</p>'}`}catch{if(k===SH)e.innerHTML=LOST}}
 // ---------- 누르기 ----------
 document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b)return;const d=b.dataset,g=b.closest('.seg');
- if(qClick(b,d))return;
+ if(gClick(b,d)||paperClick(b,d)||qClick(b,d)||liveClick(d))return;
  if(d.t){open[d.t]=!open[d.t];b.setAttribute('aria-expanded',open[d.t]);b.nextElementSibling.classList.toggle('open',open[d.t])}
  else if(d.s)b.closest('#qr')?detail(d.s,qView(),R.rows.map(x=>x.s)):detail(d.s);
  else if(d.vt)bTf(+d.vt);
@@ -282,18 +357,18 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b
  else if(g?.id==='fm'){FM=+d.v;setSeg(g,FM);flow()}
  else if(g&&/^c\d+$/.test(g.id))scn(g,+d.v)});
 // 하단 탭: 누른 채 밀면 파란 배경이 손가락을 따라온다
-const TB=[['시장','<path d="M3 17l6-6 4 4 8-8.500"/><path d="M15.500 6.500H21V12"/>'],['매매','<circle cx="12" cy="12" r="9"/><path d="M7.500 8.500l2.200 7L12 9.500l2.300 6 2.200-7M6.800 12h10.400"/>'],['공부방','<path d="M12 7c-2-1.700-5-2-9-2v13c4 0 7 .3 9 2 2-1.700 5-2 9-2V5c-4 0-7 .3-9 2zM12 7v13"/>'],['검색식','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M20 20l-4.700-4.700M8 9h5M8 12h3"/>']];
-const nav=$('nav'),pill=$('#pill'),pos=[0,0,0,0];nav.insertAdjacentHTML('beforeend',TB.map(([t,d])=>`<button>${I(d)}${t}</button>`).join(''));const nb=$$('button',nav);
+const TB=[['시장','<path d="M3 17l6-6 4 4 8-8.500"/><path d="M15.500 6.500H21V12"/>'],['매매','<circle cx="12" cy="12" r="9"/><path d="M7.500 8.500l2.200 7L12 9.500l2.300 6 2.200-7M6.800 12h10.400"/>'],['공부방','<path d="M12 7c-2-1.700-5-2-9-2v13c4 0 7 .3 9 2 2-1.700 5-2 9-2V5c-4 0-7 .3-9 2zM12 7v13"/>'],['검색식','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M20 20l-4.700-4.700M8 9h5M8 12h3"/>'],['섹터별','<rect x="7" y="4" width="13" height="16" rx="3"/><path d="M4 7v10M10.500 14l2.200-3 2 1.700 2.300-3.700"/>']];
+const nav=$('nav'),pill=$('#pill'),pos=[0,0,0,0,0];nav.insertAdjacentHTML('beforeend',TB.map(([t,d])=>`<button>${I(d)}${t}</button>`).join(''));const nb=$$('button',nav);
 const lit=i=>nb.forEach((b,j)=>b.classList.toggle('on',j===i));
 function go(i){pill.style.transform=`translateX(${i*100}%)`;lit(i);nb.forEach((b,j)=>j===i?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(i===T&&$('section.on')){if(i===2)room(0);scrollTo({top:0,behavior:'smooth'});return}
  pos[T]=scrollY;T=i;$$('section').forEach((s,j)=>s.classList.toggle('on',j===i));scrollTo(0,pos[i]);if(i===2&&!$('#r0').innerHTML)room(0);fresh()}
-let dn=false,hv=0;const at=e=>{const r=nav.getBoundingClientRect(),w=(r.width-12)/4;return Math.max(0,Math.min(3,(e.clientX-r.left-6)/w-.5))},buzz=()=>{try{navigator.vibrate?.(6)}catch{}};
+let dn=false,hv=0;const at=e=>{const r=nav.getBoundingClientRect(),w=(r.width-12)/5;return Math.max(0,Math.min(4,(e.clientX-r.left-6)/w-.5))},buzz=()=>{try{navigator.vibrate?.(6)}catch{}};
 nav.onpointerdown=e=>{if(e.button)return;dn=true;nav.setPointerCapture(e.pointerId);hv=Math.round(at(e));pill.style.transform=`translateX(${hv*100}%)`;lit(hv);nav._x=e.clientX};
 nav.onpointermove=e=>{if(!dn||(!nav.classList.contains('drag')&&Math.abs(e.clientX-nav._x)<8))return;nav.classList.add('drag');const p=at(e);pill.style.transform=`translateX(${p*100}%)`;const i=Math.round(p);if(i!==hv){hv=i;lit(i);buzz()}};
 nav.onpointerup=()=>{if(!dn)return;dn=false;nav.classList.remove('drag');go(hv)};
 nav.onpointercancel=()=>{dn=false;nav.classList.remove('drag');go(T)};
 nb.forEach((b,i)=>b.onclick=e=>{if(!e.detail)go(i)});
-function view(i){setSeg($('#tm'),i);[1,2,3].forEach(j=>$('#v'+j).hidden=j!==i+1);if(i===1)drawN()}
+function view(i){setSeg($('#tm'),i);['#v1','#v2','#v4','#v3'].forEach((q,j)=>$(q).hidden=j!==i);if(i===1)drawN();if(i===2){drawL();loadL()}}
 // ---------- 검색식: 조건을 그리고/또는/제외로 묶으면 서버가 전 종목에서 찾는다 ----------
 let CAT=null,CI={},PRE=[],SV=[],Q={n:'',c:[],mk:0},ED=null,GONE=null,R=null,qErr='',qNo=0,qt;
 const WH=['','저녁 확정','다음 날 새벽','장중 후보만'],cp=x=>JSON.parse(JSON.stringify(x)),LT=i=>String.fromCharCode(65+i),X4='M6 6l12 12M18 6L6 18';
@@ -336,7 +411,7 @@ function qSet(k,v){const x=k==='ago'?{min:0,max:60}:kd(ED.c).ps.find(x=>x.k===k)
 function qTf(t){const{i,c}=ED,a=kd(c).ps,b=kd({...c,tf:t}).ps;if(!!t!==!!c.tf)b.forEach((x,j)=>{if(c.p[x.k]===a[j].def)c.p[x.k]=x.def});c.tf=t;const y=$('#sheet').scrollTop;qEdit(i,c);$('#sheet').scrollTop=y}
 function qDone(){if(!ED)return;const{i,c}=ED;ED=null;if(i<0)Q.c.push(c);else Q.c[i]=c;qDraw()}
 const qName=()=>{sheet('<h2>검색식 저장</h2><input id="qnm" maxlength="20" autocomplete="off" aria-label="검색식 이름" placeholder="검색식 이름"><p class="hint" style="margin:10px 0 4px">같은 이름이 있으면 덮어써요. 이 휴대폰에만 저장돼요.</p><button class="add press" data-qok="1">저장하기</button>');$('#qnm').value=PRE.some(x=>x[0]===Q.n)?Q.n+' 내 버전':Q.n};
-let tt;function toast(t,undo){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>${undo?'<button data-qu="1">되돌리기</button>':''}`;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),4000)}
+let tt;function toast(t,undo){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>${undo?'<button data-qu="1">되돌리기</button>':''}`;if(e.showPopover){e.popover='manual';if(e.matches(':popover-open'))e.hidePopover();e.showPopover();e.offsetHeight}e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),4000)}
 function qClick(b,d){
  if(d.ql){if(d.ql==='new')Q={n:'새 검색식',c:[],mk:0};else{const i=+d.ql.slice(1);Q=d.ql[0]==='p'?{n:PRE[i][0],c:cp(PRE[i][1]),mk:0}:cp(SV[i])}qDraw()}
  else if(d.qj){const c=Q.c[d.qj];c.j=c.j==='and'?'or':'and';qDraw()}
@@ -359,8 +434,63 @@ document.addEventListener('change',e=>{const k=e.target.dataset?.qp;if(k&&ED){ED
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='qf')qList(t.value);else if(t.id==='sq')find(t.value);else if(t.dataset?.qi&&ED){const v=parseFloat(t.value.replace(/,/g,''));if(!isNaN(v)){qSet(t.dataset.qi,v);qSay()}}});
 // 숫자를 직접 적고 나면 허용 범위로 맞춘 값을 보여준다
 document.addEventListener('focusout',e=>{const k=e.target.dataset?.qi;if(k&&ED)e.target.value=ED.c.p[k]});
+// ---------- 섹터별: 그룹, 한 종목씩 넘겨보기, 관련주 ----------
+let GR=null,gErr=0,gSig='',GO=null;
+async function loadG(){if(document.hidden)return;try{GR=(await get('/api/groups')).groups;gErr=0}catch{gErr=1}const s=JSON.stringify([GR,gErr]);if(s!==gSig){gSig=s;drawG()}}
+const grp=id=>GR?.find(g=>g.id===id),avg=g=>{const a=g.s.filter(x=>x.chg!=null);return a.length?a.reduce((n,x)=>n+x.chg,0)/a.length:null};
+async function gDo(b,msg){try{const r=await get('/api/groups',b);await loadG();if(msg)toast(msg);return r}catch(e){toast(e.message)}}
+function drawG(){const e=$('#g0'),bad=gErr?'<p class="err">서버 연결이 끊겼어요. 다시 연결하는 중이에요.</p>':'';if(!GR){e.innerHTML=gErr?LOST:'<p class="nil">불러오는 중이에요.</p>';return}
+ e.innerHTML=bad+(GR.length?GR.map(g=>`<button class="box gc press" data-g="open" data-v="${g.id}"><span class="mt"><b>${esc(g.n)}</b>${P(avg(g))}</span><small>${g.s.length}종목${g.s.length?` · ${g.s.slice(0,4).map(x=>esc(x.n)).join(', ')}${g.s.length>4?' …':''}`:''}</small></button>`).join(''):'<div class="box"><h2>섹터별로 종목을 모아 보세요</h2><p class="txt" style="margin-top:6px">그룹을 열면 차트를 옆으로 넘기면서 볼 수 있어요. 오른쪽 위 "한 번에 담기"에 종목 이름을 붙여넣으면 그룹까지 만들어져요.</p></div>')}
+function openG(id){const g=grp(id);if(!g)return;GO=id;const k=sheet(`<div class="mt"><h2>${esc(g.n)}</h2>${P(avg(g))}</div>${g.s.length?`<button class="add press" data-g="view" data-v="0" style="background:var(--blue);color:#fff">차트 넘겨보기</button><div style="margin-top:10px">${g.s.map((x,i)=>x.p==null?`<div class="row"><span class="gr"><b>${esc(x.n)}</b><small>아직 자료가 없어요</small></span></div>`:sRow(x).replace(/data-s="[^"]*"/,`data-g="view" data-v="${i}"`)).join('')}</div>`:'<p class="nil">아직 담은 종목이 없어요.</p>'}
+<div class="two"><button class="press" data-g="paste">종목 담기</button><button class="press" data-g="name">이름 바꾸기</button><button class="press" data-g="del">그룹 삭제</button></div><div id="gr">${g.s.length?'<h3>관련주</h3><p class="nil">관련주를 찾는 중이에요.</p>':''}</div>`);if(g.s.length)rel(id,k)}
+const KN={both:'같은 분야, 같이 움직임',field:'같은 분야',move:'같이 움직임'};let RL=null;
+async function rel(id,k){let r;try{r=await get('/api/groups/related?id='+id)}catch{if(k===SH)$('#gr').innerHTML='<h3>관련주</h3>'+LOST;return}if(k!==SH)return;RL=r.rows;const g=grp(id);
+ $('#gr').innerHTML=`${r.ties.length||r.lead?`<h3>이 그룹은 이렇게 엮여 있어요</h3><ul class="why2">${r.ties.map(t=>`<li><b>${esc(t.n)}</b> 분야: ${t.in.map(esc).join(', ')}</li>`).join('')}${r.lead&&g.s.length>1?`<li>최근 20일 가장 많이 오른 종목은 <b>${esc(r.lead[1])}</b> ${P(r.lead[2])}</li>`:''}${r.alone.length?`<li>최근 두 달 그룹과 따로 움직인 종목: ${r.alone.map(x=>esc(x[1])).join(', ')}</li>`:''}</ul>`:''}
+<h3>그룹에 없는 관련주</h3>${RL.length?`<p class="hint">토스 분야 분류와 최근 60일 주가로 찾았어요. 납품이나 지분 관계까지 확인한 건 아니에요.</p><button class="add press" data-g="rview" data-v="0">관련주도 넘겨보기</button>${RL.map((x,i)=>`<button class="row press" data-g="rview" data-v="${i}"><span class="gr"><b>${esc(x.n)}</b><small>${KN[x.kind]}${x.field?' · '+esc(x.field):''}</small></span><span class="rt">${P(x.chg)}</span></button>`).join('')}`:'<p class="nil">뚜렷하게 엮인 종목을 못 찾았어요.</p>'}`}
+// 넘겨보기: 한 화면에 한 종목. 고른 봉은 넘겨도 그대로이고, 앞뒤 종목은 미리 받아 둔다
+const vw=$('#vw');let V=null,VTF=0,vT;try{VTF=+localStorage.getItem('sf_vtf')||0}catch{}
+const VT=[0,5,3,1];if(!VT.includes(VTF))VTF=0;
+function openV(title,rows,i,o={}){V={rows:rows.filter(x=>x.p!=null),i:0,at:{},sig:{},...o};const L=V.rows;if(!L.length)return toast('아직 볼 수 있는 자료가 없어요');V.i=Math.max(0,L.findIndex(x=>x.s===rows[i]?.s));
+ vw.innerHTML=`<div class="vh"><button class="press" data-g="vx" aria-label="닫기">${arrow('M15 5l-7 7 7 7')}</button><b>${esc(title)}</b><span class="num" id="vn"></span></div><div id="vt">${seg('vf',VT.map(t=>[t,tfn(t)]),VTF)}</div><div id="vd" tabindex="0" aria-label="옆으로 넘겨 다음 종목 보기">${L.map(x=>`<div class="sl"><div class="box">${head(x.n,sub(x),x.p,x.chg)}<p class="nil">차트를 불러오는 중이에요.</p></div></div>`).join('')}</div><div class="jump">${L.map((x,j)=>`<button class="press" data-g="vj" data-v="${j}">${esc(x.n)}<small class="num ${cls(x.chg)}">${pct(x.chg)}</small></button>`).join('')}</div>`;
+ setSeg($('#vf'),VT.indexOf(VTF));if(!vw.open)vw.showModal();const k=$('#vd');k.scrollLeft=V.i*k.clientWidth;k.focus();vMark();
+ k.onscroll=()=>{const n=Math.round(k.scrollLeft/(k.clientWidth||1));if(n!==V.i&&V.rows[n]){V.i=n;vMark()}};
+ k.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();vGo(V.i+d)}};
+ clearInterval(vT);vT=setInterval(()=>{if(!document.hidden)vLoad(V.i,1)},10000)}
+const vGo=j=>{if(V.rows[j]){const k=$('#vd');k.scrollTo({left:j*k.clientWidth,behavior:Math.abs(j-V.i)>1?'auto':'smooth'})}};
+function vMark(){$('#vn').textContent=`${V.i+1} / ${V.rows.length}`;$$('.jump button',vw).forEach((b,j)=>{b.setAttribute('aria-current',j===V.i);if(j===V.i){const p=b.parentNode;p.scrollTo({left:b.offsetLeft-p.offsetLeft-(p.clientWidth-b.offsetWidth)/2,behavior:'smooth'})}});[V.i,V.i+1,V.i-1,V.i+2].forEach(j=>vLoad(j))}
+async function vLoad(j,again){const v=V,x=v?.rows[j],tf=VTF,key=j+'_'+tf;if(!x||v.at[key]===1||(!again&&v.at[key]))return;const had=v.at[key];v.at[key]=1;
+ try{const u=encodeURIComponent(x.s),[c,m]=await Promise.all([get('/api/chart/'+u),tf?get(`/api/paper/${u}?tf=${tf}`).catch(e=>({error:e.message})):null]);v.at[key]=2;if(V!==v||VTF!==tf)return;const s=JSON.stringify([c,m]);if(v.sig[j]===key+s)return;v.sig[j]=key+s;vDraw(j,c,m)}
+ catch(e){v.at[key]=0;if(V===v&&VTF===tf&&!had)$$('.sl .box',vw)[j].innerHTML=head(x.n,sub(x),x.p,x.chg)+`<p class="nil">${esc(e.message)}</p>`}}
+function vDraw(j,c,m){const x=V.rows[j],b=$$('.sl .box',vw)[j],k=$('#vd'),p=m?.price??c.p,H=Math.max(210,Math.min(430,(k.clientHeight-(x.why?330:270))*330/(k.clientWidth-56))),chg=m?.price?m.price/(m.day>c.date?c.p:c.p/(1+c.chg))-1:c.chg;
+ b.innerHTML=`${head(c.n,sub(c),p,chg)}${m?m.error?`<p class="nil">${esc(m.error)}</p>`:chart(m.chart,[],H,'선'):chart(c.chart,[],H)}<p class="hint">${!m?md(c.date)+' 일봉':m.error?'':`${m.at} 가격${m.live?'':' · 지금은 장중이 아니에요'}`}</p>
+<div class="inf">${[['거래대금',eok(c.amt)],['평소 대비',bae(c.x)],['시가총액',eok(c.cap)]].map(([a,v])=>`<div><span>${a}</span><b class="num">${v}</b></div>`).join('')}</div>${x.why?`<h3 style="font-size:16px;margin:16px 0 6px">왜 관련주인가요</h3><ul class="why2">${x.why.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+<div class="two"><button class="press" data-s="${esc(x.s)}">자세히</button>${V.gid?x.why?`<button class="press" data-g="in" data-v="${esc(x.s)}" ${x.done?'disabled':''} style="background:#e8f3ff;color:#1b64da">${x.done?'담았어요':'그룹에 담기'}</button>`:`<button class="press" data-g="out" data-v="${esc(x.s)}">그룹에서 빼기</button>`:''}</div>`}
+function vShut(){clearInterval(vT);V=null;if(vw.open)vw.close();vw.innerHTML=''}
+vw.oncancel=e=>{if(e.target===vw){e.preventDefault();vShut();back()}};
+const back=()=>{if(GO&&grp(GO))openG(GO)};
+function pasteG(id){const g=grp(id);GO=id||null;sheet(`<h2>${g?esc(g.n)+'에 담기':'한 번에 담기'}</h2><p class="hint" style="margin-top:6px">${g?'종목 이름을 한 줄에 하나씩, 또는 쉼표로 나눠 적어 주세요.':'그룹 이름은 [반도체]처럼 대괄호로 적고, 그 아래에 종목 이름을 적어 주세요.'}</p><textarea id="gt" aria-label="담을 종목 이름" placeholder="${g?'한미반도체\n리노공업':'[반도체]\n한미반도체\n리노공업\n\n[로봇]\n레인보우로보틱스'}"></textarea><button class="add press" data-g="save">담기</button><div id="gm"></div>`)}
+function missG(r){$('#gm').innerHTML=`<p class="say">${r.added}개를 담았어요.${r.miss.length?` ${r.miss.length}개는 이름을 못 찾았어요.`:''}</p>${r.miss.map(m=>`<div class="st"><span style="text-align:left"><b>${esc(m.q)}</b><small>${m.like.length?'혹시 이 종목인가요?':'코스피·코스닥 보통주에 없는 이름이에요.'}</small></span></div>${m.like.length?`<div class="cat">${m.like.map(([s,n])=>`<button class="press" data-g="like" data-v="${esc(s)}" data-id="${m.g}">${esc(n)}</button>`).join('')}</div>`:''}`).join('')}`}
+async function pickG(sym){if(!GR)await loadG();const k=sheet(`<h2>어느 그룹에 담을까요</h2><div class="cat" style="margin-top:14px">${(GR||[]).map(g=>`<button class="press" data-g="put" data-v="${esc(sym)}" data-id="${g.id}" aria-pressed="${g.s.some(x=>x.s===sym)}">${esc(g.n)}</button>`).join('')||'<p class="nil">아직 그룹이 없어요. 섹터별 탭에서 먼저 만들어 주세요.</p>'}</div>`);return k}
+function gClick(b,d){const sg=b.closest('.seg');
+ if(sg?.id==='vf'){VTF=+d.v;try{localStorage.setItem('sf_vtf',VTF)}catch{}setSeg(sg,VT.indexOf(VTF));V.sig={};V.at={};vMark();return true}
+ if(!d.g)return false;const a=d.g,v=d.v;
+ if(a==='open')openG(v);
+ else if(a==='view'||a==='rview'){const g=grp(GO),R=a==='rview';if(g){shut();openV(R?g.n+' 관련주':g.n,R?RL:g.s,+v,{gid:GO})}}
+ else if(a==='vx'){vShut();back()}
+ else if(a==='vj')vGo(+v);
+ else if(a==='new'){const n=prompt('그룹 이름');if(n?.trim())gDo({op:'new',n}).then(r=>r&&openG(r.id))}
+ else if(a==='paste')pasteG(b.closest('#sheet')?GO:null);
+ else if(a==='save'){const t=$('#gt').value,k=SH;if(t.trim()){b.disabled=true;gDo({op:'text',t,id:GO}).then(r=>{b.disabled=false;if(!r||k!==SH)return;if(r.miss.length){$('#gt').value='';missG(r)}else{toast(`${r.added}개를 담았어요`);GO?openG(GO):shut()}})}}
+ else if(a==='like')gDo({op:'add',id:d.id,s:v},'담았어요').then(r=>{if(r)b.setAttribute('aria-pressed',true)});
+ else if(a==='name'){const n=prompt('새 이름',grp(GO).n);if(n?.trim())gDo({op:'name',id:GO,n}).then(r=>r&&openG(GO))}
+ else if(a==='del'){if(confirm(`${grp(GO).n} 그룹을 지울까요?`))gDo({op:'del',id:GO},'그룹을 지웠어요').then(r=>r&&shut())}
+ else if(a==='in')gDo({op:'add',id:V.gid,s:v},'그룹에 담았어요').then(r=>{if(!r||!V)return;const x=V.rows.find(x=>x.s===v);if(x)x.done=1;b.disabled=true;b.textContent='담았어요'});
+ else if(a==='out'){const id=V.gid,i=V.i;gDo({op:'out',id,s:v},'그룹에서 뺐어요').then(r=>{if(!r||!V)return;const g=grp(id);if(g?.s.some(x=>x.p!=null))openV(g.n,g.s,Math.min(i,g.s.length-1),{gid:id});else{vShut();back()}})}
+ else if(a==='pick')pickG(v);
+ else if(a==='put'){const on=b.getAttribute('aria-pressed')==='true';gDo({op:on?'out':'add',id:d.id,s:v},on?'그룹에서 뺐어요':'그룹에 담았어요').then(r=>r&&b.setAttribute('aria-pressed',!on))}
+ return true}
 // ---------- 시작과 새로고침 ----------
-function fresh(){if(T===0)loadM();else if(T===1){loadT();loadN()}else if(T===3){loadM();if(!CAT)qInit();else if(!dlg.open&&M?.live)qRun()}}
+function fresh(){if(T===0)loadM();else if(T===1){loadT();loadN();loadL()}else if(T===3){loadM();if(!CAT)qInit();else if(!dlg.open&&M?.live)qRun()}else if(T===4)loadG()}
 drawM();view(0);drawT();go(0);loadM();loadT();loadN();
 setInterval(fresh,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 }

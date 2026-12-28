@@ -4,7 +4,7 @@ import asyncio, datetime as dt, random, time
 from zoneinfo import ZoneInfo
 import httpx
 
-import minutes, wave
+import box, minutes, wave
 
 KST = ZoneInfo("Asia/Seoul")
 NAMES = {"ride": "5선", "break": "돌파"}
@@ -60,14 +60,16 @@ class Watch:
         self.extra = lambda: ()           # 거래 상위가 아니어도 늘 볼 종목 (내일 아침 목록)
         self.now, self.past = {}, {}      # now: 지금 자리 {종목: 파동}, past: 오늘 나온 기록 {(종목, 1파 시각, 종류): 기록}
         self.scanned_at, self.error, self.busy = None, None, False
+        self.boxes = {}                   # 지금 박스 돌파 대기/돌파 {종목: 자리}
 
     def update(self, sym, c, now=None):
         """봉이 갱신된 종목을 다시 판단한다. 새 자리(5선 타기 시작, 언덕 돌파)가 나왔으면 True."""
         first, self.bars[sym] = sym not in self.bars, c
         day = c[-1]["t"][:10]
         if day > self.day:                # 새 거래일
-            self.day, self.now, self.past, self.uni = day, {}, {}, set()
+            self.day, self.now, self.past, self.uni, self.boxes = day, {}, {}, set(), {}
         self.now.pop(sym, None)
+        self.boxes.pop(sym, None)
         if day != self.day:
             return False
         if first:                         # 처음 보는 종목은 아침부터 되감아 지나간 자리도 채운다
@@ -76,6 +78,9 @@ class Watch:
         now = now or dt.datetime.now(KST)
         if now.replace(tzinfo=None) - dt.datetime.fromisoformat(c[-1]["t"]) > dt.timedelta(minutes=12):
             return False                  # 장이 끝났거나 거래가 멈춘 종목
+        b = box.find(c)
+        if b:
+            self.boxes[sym] = b
         w = wave.find(c)
         if not w:
             return False
@@ -105,6 +110,20 @@ class Watch:
         for s, w in order[:60]:
             kind = "ride" if w["ride"] else "break"
             out.append(self._card(s, w, (self.past.get((s, w["ts"]["p"], kind)) or {}).get("at"), NAMES[kind]))
+        return out
+
+    def box_cards(self):
+        """지금 살 수 있는 자리 먼저, 같으면 최근 30분 거래대금이 큰 순서로 최대 5개."""
+        order = sorted(self.boxes.items(), key=lambda kv: (kv[1]["stage"] == "ready", -sum(x["c"] * x["v"] for x in self.bars[kv[0]][-6:])))
+        out = []
+        for s, b in order[:box.PARAMS["show"]]:
+            c, base = self.bars[s], self.base.get(s)
+            price = c[-1]["c"]
+            line, why, plan = box.explain(b)
+            ch = chart(c, {"ts": {"s": "", "p": "", "j": ""}, "L0": 0, "wick": 0, "L2": 0, "hill": b["top"]})
+            out.append({"id": f"box-{s}", "symbol": s, "stock": self.names.get(s, s), "price": price, "change": price / base - 1 if base else None,
+                        "line": line, "reasons": why, "plan": plan, "at": c[-1]["t"][11:16], "chart": ch,
+                        **{k: b[k] for k in ("kind", "stage", "top", "entry", "stop", "t1")}})
         return out
 
     def count(self, kind):
@@ -220,6 +239,7 @@ async def loop(toss, w: Watch, ready, on_break=None):
             w.busy = False
         else:
             w.now.clear()
+            w.boxes.clear()
         await asyncio.sleep(max(5, 60 - (time.monotonic() - t0)))
 
 

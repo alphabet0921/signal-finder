@@ -95,9 +95,9 @@ def ways(sigs, allow):
     return [s for s in sigs if s.rule in allow and pre_rules.PARENT.get(s.rule) not in ids]
 
 
-def chart(c, n=60):
+def chart(c, n=60, lines=(5, 20, 60)):
     a = max(0, len(c) - n)
-    ma = {k: [None if v is None else round(v, 1) for v in (rules.ma(c, k, len(c) - 1 - i) for i in range(a, len(c)))] for k in (5, 20, 60)}
+    ma = {k: [None if v is None else round(v, 1) for v in (rules.ma(c, k, len(c) - 1 - i) for i in range(a, len(c)))] for k in lines}
     return {"d": [[x["t"], x["o"], x["h"], x["l"], x["c"], round(x["v"])] for x in c[a:]], "ma": ma}
 
 
