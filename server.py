@@ -14,7 +14,7 @@ from fastapi import Body, FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, daily, drill, flows, groups, intraday, law, lessons, lock, market, minutes, mock, morning, paper, pre_rules, rules, screener, themes, trade
+import cases, daily, drill, favs, flows, groups, intraday, law, lessons, lock, market, minutes, mock, morning, paper, pre_rules, rules, screener, themes, trade
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -34,6 +34,7 @@ pool = cases.Pool()
 names: dict[str, str] = market.names
 seen: set[str] = set()
 watch = intraday.Watch(names)
+fav = favs.Favs(names)
 watch.extra = lambda: [p["symbol"] for p in morning.data["picks"]]
 
 
@@ -641,6 +642,7 @@ async def _start():
         intraday.mock_fill(watch)
         mock.waves(watch)
         mock.law_fill()
+        favs.mock_fill(fav)
         return
     while toss_client is None:
         await asyncio.sleep(0)
@@ -648,6 +650,8 @@ async def _start():
     tasks.append(asyncio.create_task(theme_loop()))
     tasks.append(asyncio.create_task(market.loop(toss_client, lambda: load_names(toss_client))))
     tasks.append(asyncio.create_task(flows.loop(toss_client)))
+    tasks.append(asyncio.create_task(favs.price_loop(toss_client, fav, lambda: load_names(toss_client))))
+    tasks.append(asyncio.create_task(favs.candle_loop(toss_client, fav)))
 
 
 @app.get("/api/signals")
@@ -671,6 +675,27 @@ async def api_law():
     today, d = dt.datetime.now(KST).date().isoformat(), law.data
     return JSONResponse({"mock": MOCK, "asof": d["asof"], "final": d["final"], "stats": d["stats"], "history": d["history"], "error": state["error"],
                          "cards": [{**themes.tag(p), "live": law.live(p, today)} for p in d["picks"]]})
+
+
+@app.get("/api/favs")
+async def api_favs():
+    """오늘의 관심종목과 섹터별 돈 흐름"""
+    fav.seen = time.time()
+    return JSONResponse({"mock": MOCK, **fav.view()})
+
+
+@app.get("/api/favs/{symbol}")
+async def api_fav_chart(symbol: str, m: int = 3):
+    return JSONResponse(fav.chart(symbol, m if m in (1, 3, 5) else 3))
+
+
+@app.post("/api/favs")
+async def api_favs_edit(body: dict = Body(...)):
+    """{"add": "이름, 이름", "g": "섹터"} 또는 {"remove": "종목코드나 이름"}"""
+    if body.get("remove"):
+        fav.remove(str(body["remove"]))
+    add = str(body.get("add") or "")[:2000]
+    return JSONResponse({"missing": fav.add(add, str(body.get("g") or "").strip()[:12]) if add else []})
 
 
 @app.get("/api/waves")
