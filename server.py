@@ -14,7 +14,7 @@ from fastapi import Body, FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, daily, drill, flows, intraday, lessons, lock, market, mock, morning, paper, pre_rules, rules, screener, themes, trade
+import cases, daily, drill, flows, groups, intraday, lessons, lock, market, minutes, mock, morning, paper, pre_rules, rules, screener, themes, trade
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -620,7 +620,7 @@ async def _start():
     if not MOCK:
         morning.load()
         load_signals()
-        for m in (daily, market, flows, trade):
+        for m in (daily, market, flows, trade, groups):
             m.load()
     tasks.append(asyncio.create_task(loop()))
     tasks.append(asyncio.create_task(warm()))
@@ -749,6 +749,81 @@ async def api_stock(sym: str):
                          "wave": watch._card(sym, w) if w else None})
 
 
+seen_bars: dict[str, tuple] = {}   # 종목 화면에서 연 1분봉 {종목: (받은 시각, 봉, 요청한 개수)}
+
+
+async def minute_bars(sym, want, live):
+    """모아 둔 1분봉에 방금 것을 이어 붙인다. 후보가 아닌 종목은 그 자리에서 want 개를 받는다."""
+    at, b, had = seen_bars.get(sym, (0, None, 0))
+    kept = watch.m1.get(sym)
+    if not toss_client:
+        return kept
+    if b and (kept or had >= want) and time.time() - at < (8 if live else 600):
+        return b
+    base = kept or (b if had >= want else None)
+    raw = await toss_client.minute_candles(sym, 200 if base else want)
+    if base and raw and minutes.stamp(raw[0]["t"]) > base.d[-1] + 1:      # 사이가 비었으면 이어 붙이지 않는다
+        base, raw = None, await toss_client.minute_candles(sym, want)
+    b = minutes.join(base, minutes.pack(raw)) if raw else base
+    if len(seen_bars) > 60:
+        seen_bars.clear()
+    if b:
+        seen_bars[sym] = (time.time(), b, want)
+    return b
+
+
+@app.get("/api/bars/{sym}")
+async def api_bars(sym: str, tf: int = 5):
+    """종목 화면의 분봉 차트."""
+    if tf not in minutes.SIZES or sym not in daily.data:
+        return JSONResponse({"error": "이 종목은 분봉을 볼 수 없어요."}, status_code=404)
+    now = dt.datetime.now(KST)
+    live = now.weekday() < 5 and intraday.OPEN <= now.time() <= intraday.CLOSE
+    try:
+        b = await minute_bars(sym, min(1200, max(200, tf * 140)), live)
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
+        return JSONResponse({"error": "분봉을 받지 못했어요. 잠시 뒤 다시 눌러 주세요."}, status_code=502)
+    if not b or len(b) < 2:
+        return JSONResponse({"error": "이 종목은 아직 분봉이 없어요."}, status_code=404)
+    chart, spot = minutes.view(b, tf)
+    return JSONResponse({"tf": tf, "live": live and not MOCK, "price": b.c[-1], "day": dt.date.fromordinal(b.d[-1] // 1440).isoformat(), "chart": chart, "spot": spot})
+
+
+MINE = (5, 20, 60, 112, 224, 448)       # 사용자가 토스 차트에 켜 둔 이평선
+
+
+@app.get("/api/chart/{sym}")
+def api_chart(sym: str):
+    """넘겨보기 화면의 일봉. 빨리 넘겨도 밀리지 않게 저장된 자료만 읽는다."""
+    c = daily.candles(sym)
+    if len(c) < 2:
+        return JSONResponse({"error": "이 종목은 아직 자료가 없어요."}, status_code=404)
+    return JSONResponse({**screener.row(sym), "themes": themes.data["themes"].get(sym, []), "date": c[-1]["t"], "chart": trade.chart(c, 80, MINE)})
+
+
+def stock_row(s):
+    return screener.row(s) if s in daily.data and len(daily.data[s]) > 1 else {"s": s, "n": names.get(s, s), "p": None, "chg": None}
+
+
+@app.get("/api/groups")
+def api_groups():
+    return JSONResponse({"mock": MOCK, "groups": [{**g, "s": [stock_row(s) for s in g["s"]]} for g in groups.data["groups"]]})
+
+
+@app.post("/api/groups")
+def api_groups_edit(body: dict = Body(...)):
+    try:
+        return JSONResponse(groups.edit(body))
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+
+
+@app.get("/api/groups/related")
+def api_related(id: str):      # 처음엔 전 종목의 두 달 등락을 계산하느라 잠깐 걸려 스레드에서 돈다
+    r = groups.related(id)
+    return JSONResponse({**r, "rows": [{**stock_row(x["s"]), **x} for x in r["rows"]]})
+
+
 CHECK_DAYS = 15
 
 
@@ -821,7 +896,7 @@ async def api_paper(sym: str, tf: int = 1):
         return JSONResponse({"error": "아직 분봉이 없어요."}, status_code=404)
     last = dt.datetime.fromisoformat(m1[-1]["t"]).replace(tzinfo=None)
     live = MOCK or (market_open(now) and now.replace(tzinfo=None) - last < dt.timedelta(minutes=5))
-    return JSONResponse({"mock": MOCK, "symbol": sym, "name": names[sym], "price": c[-1]["c"], "at": last.strftime("%H:%M"),
+    return JSONResponse({"mock": MOCK, "symbol": sym, "name": names[sym], "price": c[-1]["c"], "at": last.strftime("%H:%M"), "day": last.date().isoformat(),
                          "live": live, "chart": paper.view(c)})
 
 

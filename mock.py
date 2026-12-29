@@ -2,7 +2,7 @@
 from __future__ import annotations
 import datetime as dt, os, random
 
-import daily, flows, market, pre_rules, screener, themes, trade
+import daily, flows, groups, market, pre_rules, screener, themes, trade
 from daily import KST
 
 SECTORS = [("1", "연습 산업", 0, None), ("11", "반도체 장비", 1, "1"), ("12", "전력 설비", 1, "1"), ("13", "로봇", 1, "1"), ("14", "바이오", 1, "1"),
@@ -35,7 +35,7 @@ def walk(rnd, days, heat, base, money):
 
 
 def fill(fake_candles):
-    for m in (daily, market, flows, trade):
+    for m in (daily, market, flows, trade, groups):
         m.PATH = os.devnull + ".mock"
         m.save = lambda: None
     now = dt.datetime.now(KST)
@@ -66,6 +66,7 @@ def fill(fake_candles):
                 c = walk(rnd, days, heat(sec), rnd.choice([4800, 12300, 28000, 67000, 154000]), rnd.uniform(8e9, 6e10))
             put(sym, stock, c, "KOSPI" if j % 2 else "KOSDAQ", sec, rnd, name)
             i += 1
+    groups.data["groups"] = [{"id": f"m{k}", "n": n, "s": [f"0{sec}{j:03d}" for j in range(4)]} for k, (sec, n) in enumerate((("11", "반도체"), ("13", "로봇")))]
     for sym, stock in market.BIG.items():
         put(sym, stock, walk(random.Random(sym), days, lambda d: 1, 90000 if sym == "005930" else 400000, 4e12), "KOSPI", "11", random.Random(1), "반도체 장비")
     for k, m in enumerate(("KOSPI", "KOSDAQ")):

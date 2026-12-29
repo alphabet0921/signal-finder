@@ -357,3 +357,34 @@ def test_every_condition_runs_on_minutes():
     for cid in filter(screener.can_min, screener.BY):
         cond = screener.clean([{"id": cid, "tf": 3, **({"p": {"m": "20"}} if cid not in ("gc",) else {})}])[0]
         assert screener.match(cond, env)[1] == {"A"}, cid
+
+
+def test_minute_view_and_spot():
+    g = lambda c: minutes.view(minutes.pack(ones(c)), 1)
+    ch, q = g([100.0] * 80 + [110])
+    assert len(ch["d"]) == 72 and ch["ma"][20][-1] == 100.5 and ch["ma"][60][0] is None and q["kind"] == "over" and q["top"] == 101
+    assert ch["d"][-1][0].endswith("10:20")
+    assert g([100.0] * 30 + [90])[1]["kind"] == "wait" and g([100.0] * 30)[1]["kind"] == "hold"
+    assert g([100.0 + i for i in range(40)] + [138])[1]["kind"] == "rest" and g([100.0] * 20)[1] is None
+
+
+def test_bars_api_joins_fresh_minutes(monkeypatch):
+    class Toss:
+        calls = []
+
+        async def minute_candles(self, sym, count):
+            self.calls.append((sym, count))
+            return ones([200.0] * 30, start=560)
+
+    toss = Toss()
+    monkeypatch.setattr(server, "toss_client", toss)
+    monkeypatch.setattr(server, "seen_bars", {})
+    monkeypatch.setattr(server.watch, "m1", {"A": minutes.pack(ones([100.0] * 25)), "G": minutes.pack(ones([100.0] * 5))})
+    get = lambda s, want=700: asyncio.run(server.minute_bars(s, want, True))
+    b = get("A")
+    assert len(b) == 50 and b.c[0] == 100 and b.c[-1] == 200 and get("A") is b and toss.calls == [("A", 200)]
+    assert len(get("G")) == 30 and toss.calls[1:] == [("G", 200), ("G", 700)]       # 사이가 비면 새로 받은 것만
+    assert len(get("N")) == 30 and len(get("N", 400)) == 30 and toss.calls[3:] == [("N", 700)]
+    get("N", 1200)                                                                  # 더 긴 분봉을 고르면 더 받는다
+    assert toss.calls[4:] == [("N", 1200)]
+    assert asyncio.run(server.api_bars("A", 7)).status_code == 404 and asyncio.run(server.api_bars("없음", 5)).status_code == 404
