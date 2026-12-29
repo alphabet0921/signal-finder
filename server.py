@@ -240,7 +240,7 @@ def chart_data(c, long=False):
 
 
 # ---------- 연습용 가짜 데이터 ----------
-MOCK2 = ("cjj_e", "cjj_g", "cjj_h", "cjj_i", "jmk_h", "jmk_i", "jmk_j", "jmk_k", "jmk_l", "jmk_m", "jmk_n", "jmk_o", "jmk_p", "jmk_q", "jmk_r")
+MOCK2 = ("cjj_e", "cjj_g", "cjj_h", "cjj_i", "cjj_j", "jmk_h", "jmk_i", "jmk_j", "jmk_k", "jmk_l", "jmk_m", "jmk_n", "jmk_o", "jmk_p", "jmk_q", "jmk_r")
 MOCK_NAMES = ["가나전자", "다라바이오", "마바로봇", "사아반도체", "자차에너지", "카타통신", "파하소재", "한빛테크", "누리광통신", "푸른AI", "새봄전선", "하늘바이오", "별빛로봇", "미래사료", "한결전기", "온새미바이오", "다온광통신", "해솔AI", "가람소재", "나래우주", "미르로보틱스", "도담헬스", "라온양자", "마루전선", "보람반도체", "새길제약", "아라테크", "초록매집", "바다소재", "구름전자", "들꽃제약", "은하기계", "솔빛화학"]
 
 
@@ -346,6 +346,10 @@ def fake_candles(seed, pattern):
             flat(20)
             B(p, p * 1.005, p * 0.98, p * 0.985, 1e5); y = out[-1]
             B(y["l"], y["h"] * 1.06, y["l"] * 0.998, y["h"] * 1.05, 8e5)
+        elif pattern == "cjj_j":
+            flat(30, 1e5, 0.001); B(p, p * 1.13, p * 0.998, p * 1.12, 1.5e6)
+            for k in range(6): B(p, p * 1.008, p * 0.992, p * (1.004 if k % 2 else 0.998), 3e5 - 3e4 * k)
+            B(p, p * 1.045, p * 0.998, p * 1.035, 1.1e6)
         elif pattern == "jmk_h":
             flat(30); B(p, p * 1.16, p, p * 1.15, 1.5e6)
             for _ in range(4): B(p, p * 1.003, p * 0.985, p * 0.99, 3e5)
@@ -428,7 +432,7 @@ def fake_candles(seed, pattern):
 
 
 async def scan_mock():
-    pats = ["cjj_a", "cjj_b", "cjj_c", "cjj_d", "cjj_e", "cjj_f", "cjj_g", "cjj_h", "cjj_i", "jmk_a", "none", "none", "none", "jmk_b", "jmk_c", "jmk_d", "jmk_e", "jmk_f", "jmk_g", "jmk_h", "jmk_i", "jmk_j", "jmk_k", "jmk_l", "jmk_m", "jmk_n", "jmk_o", "jmk_p", "jmk_q", "jmk_r"]
+    pats = ["cjj_a", "cjj_b", "cjj_c", "cjj_d", "cjj_e", "cjj_f", "cjj_g", "cjj_h", "cjj_i", "cjj_j", "jmk_a", "none", "none", "none", "jmk_b", "jmk_c", "jmk_d", "jmk_e", "jmk_f", "jmk_g", "jmk_h", "jmk_i", "jmk_j", "jmk_k", "jmk_l", "jmk_m", "jmk_n", "jmk_o", "jmk_p", "jmk_q", "jmk_r"]
     out = []
     for i, n in enumerate(MOCK_NAMES):
         sym = f"9{i:05d}"
@@ -437,7 +441,7 @@ async def scan_mock():
         for sig in rules.run_daily(c):
             out.append(pack(sym, c, sig))
     # 돌파 전 자리: 돌파 연습 차트에서 마지막 며칠을 잘라 그 직전 모습을 보여준다
-    for j, (pat, seed, cut) in enumerate((("cjj_g", 1, 1), ("jmk_a", 3, 1), ("jmk_c", 5, 3), ("jmk_d", 1, 1), ("jmk_f", 1, 1), ("jmk_r", 3, 3))):
+    for j, (pat, seed, cut) in enumerate((("cjj_g", 1, 1), ("cjj_j", 1, 1), ("jmk_a", 3, 1), ("jmk_c", 5, 3), ("jmk_d", 1, 1), ("jmk_f", 1, 1), ("jmk_r", 3, 3))):
         sym, c = f"8{j:05d}", [{**x, "v": x["v"] * 10} for x in lessons._candles(pat, seed)[:-cut]]
         names[sym] = f"연습종목{j + 1}"
         out.extend(pack(sym, c, sig) for sig in pre_rules.run_all(c))

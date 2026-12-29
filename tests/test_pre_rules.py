@@ -10,7 +10,7 @@ def fired(name, c):
 
 
 def test_pre_rules_fire_before_breakout():
-    for pre in ("pre_cjj_g", "pre_jmk_a", "pre_jmk_c", "pre_jmk_d", "pre_jmk_f", "pre_jmk_r"):
+    for pre in ("pre_cjj_g", "pre_cjj_j", "pre_jmk_a", "pre_jmk_c", "pre_jmk_d", "pre_jmk_f", "pre_jmk_r"):
         parent, hit, n = pre_rules.PARENT[pre], 0, 0
         for seed in range(1, 31):
             c = lessons._candles(parent, seed)
