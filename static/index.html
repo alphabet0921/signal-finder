@@ -84,7 +84,7 @@ dialog::backdrop{background:rgba(25,31,40,.45);opacity:0;transition:opacity .3s}
 .map button,.map p{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,1.05fr);align-items:center;width:100%;padding:0 8px;text-align:right;white-space:nowrap}.map p{font-size:13px;color:var(--mut);line-height:18px}.map p :first-child,.map button b:first-child{text-align:left}
 .map button{height:max(31px,calc((30svh - 96px)/5));border-radius:11px;font-size:15px}.map button:active{background:var(--soft)}.map button b:first-child{font-size:16px}.map i{font-style:normal;color:var(--sub)}
 .x{justify-self:end;font-weight:700;border-radius:8px;padding:1px 7px;font-size:15px;line-height:1.5}
-#tm{margin:8px 0 18px}#tm button{padding:0 2px;font-size:14px}.note2{margin:0 4px 12px;font-size:14px;color:var(--mut)}h2.big{font-size:23px;margin:0 4px;line-height:1.35}
+#tm{margin:8px 0 18px}#tm button{padding:0 2px;font-size:14px;line-height:1.25;white-space:normal}.note2{margin:0 4px 12px;font-size:14px;color:var(--mut)}h2.big{font-size:23px;margin:0 4px;line-height:1.35}
 .mh{display:flex;align-items:center;justify-content:space-between}.mh button{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--sub)}.mh button:disabled{opacity:.25}.mh svg{width:22px;height:22px}
 .cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:4px -8px 10px;text-align:center}.cal>span{font-size:13px;color:var(--mut);padding-bottom:2px}
 .cal button,.cal div{min-height:60px;border-radius:13px;padding:3px 0;text-align:center;font-size:13px;line-height:1.4;color:#a0a9b4}.cal button{background:var(--soft);color:var(--tx)}.cal button.u{background:#fff0f1}.cal button.d{background:#edf4ff}.cal button b,.cal button em{display:block;font-style:normal;white-space:nowrap}.cal button i{font-style:normal;color:var(--sub)}.cal button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--blue)}
@@ -130,7 +130,7 @@ textarea{display:block;width:100%;min-height:150px;margin-top:12px;border:0;bord
 </style></head><body>
 <div class="wrap">
  <section id="s0"><div class="hd"><h1>오늘의 시장</h1></div><div id="v0"></div></section>
- <section id="s1"><div class="hd"><h1>매매</h1></div><div class="seg" id="tm" role="group" aria-label="매매 종류"><i></i><button data-v="0">종가베팅</button><button data-v="1">시초가 단타</button><button data-v="2">실시간 단타</button><button data-v="3">단기스윙</button></div><div id="v1"></div><div id="v2" hidden></div><div id="v4" hidden></div><div id="v3" hidden></div></section>
+ <section id="s1"><div class="hd"><h1>매매</h1></div><div class="seg" id="tm" role="group" aria-label="매매 종류"><i></i><button data-v="0">종가베팅</button><button data-v="1">거래량 법칙</button><button data-v="2">시초가 단타</button><button data-v="3">실시간 단타</button><button data-v="4">단기스윙</button></div><div id="v1"></div><div id="v5" hidden></div><div id="v2" hidden></div><div id="v4" hidden></div><div id="v3" hidden></div></section>
  <section id="s2"></section>
  <section id="s3"><div class="hd"><h1>검색식</h1></div><p class="nil">불러오는 중이에요.</p></section>
  <section id="s4"><div class="hd"><h1>섹터별</h1><button class="go press" data-g="paste">한 번에 담기</button><button class="go press" data-g="new">+ 그룹</button></div><div id="g0"></div></section>
@@ -162,7 +162,7 @@ const lv=a=>`<div class="lv">${a.map(([t,v,c])=>`<div><span>${t}</span><b class=
 const srcs=v=>{const u=[...new Set(v)];return u.length?`<div class="srcs">${u.map((x,i)=>`<a href="https://youtu.be/${esc(x)}" target="_blank" rel="noopener">출처 영상 ${i+1}</a>`).join('')}</div>`:''};
 let T=0,FM=0;const open={};
 // ---------- 차트: 캔들, 이평선(토스에 맞춘 색), 거래량 ----------
-const MC={5:'#17803d',20:'#1b2f7a',60:'#e0a52c',112:'#3b82f6',224:'#f29a9a',448:'#191f28'};
+const MC={5:'#17803d',10:'#d6336c',20:'#1b2f7a',60:'#e0a52c',112:'#3b82f6',224:'#f29a9a',448:'#191f28'};
 function chart(ch,lines=[],H=170,unit='일'){if(!ch?.d?.length)return'';const v=ch.d,n=v.length,W=330,VH=34,ls=lines.map(l=>l[0]);let hi=Math.max(...v.map(x=>x[2]),...ls),lo=Math.min(...v.map(x=>x[3]),...ls);const pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;const Y=p=>(hi-p)/(hi-lo)*(H-VH-8),bw=W/n,mv=Math.max(...v.map(x=>x[5]))||1,f=x=>x.toFixed(1);let g='';
  v.forEach(([,o,h,l,c,q],i)=>{const cx=(i+.5)*bw,col=c>=o?'#f04452':'#3182f6',t=Y(Math.max(o,c)),b=Math.max(1.2,Math.abs(Y(o)-Y(c))),vh=q/mv*VH;g+=`<path d="M${f(cx)} ${f(Y(h))}V${f(Y(l))}" stroke="${col}"/><rect x="${f(cx-bw*.34)}" y="${f(t)}" width="${f(bw*.68)}" height="${f(b)}" fill="${col}"/><rect x="${f(cx-bw*.34)}" y="${f(H-vh)}" width="${f(bw*.68)}" height="${f(vh)}" fill="${col}" opacity=".38"/>`});
  const on=[];for(const k in ch.ma){let p='',pen=false;ch.ma[k].forEach((m,i)=>{if(m==null||m>hi||m<lo){pen=false;return}p+=(pen?'L':'M')+f((i+.5)*bw)+' '+f(Y(m));pen=true});if(p){on.push(k);g+=`<path d="${p}" fill="none" stroke="${MC[k]||'#999'}" stroke-width="1.3"/>`}}
@@ -237,6 +237,19 @@ function pastSheet(){const H=MN.history,a=MN.stats.pick,b=MN.stats.all,q=(x,i)=>
  sheet(`<h2>지난 결과</h2><p class="hint">시초가에서 얼마나 오르고 빠졌는지예요. 맞은 것도 틀린 것도 그대로 남겨요.</p>${a&&b&&a[0]>=30&&b[0]?`<p class="say">비슷한 자리 <b>${a[0].toLocaleString()}번</b>의 다음 날, 시초가보다 3% 넘게 오른 날이 <b>${q(a,1)}%</b>, 3% 넘게 빠진 날이 <b>${q(a,2)}%</b>였어요. 아무 날은 ${q(b,1)}%와 ${q(b,2)}%예요.</p><p class="hint">요즘 거래가 많은 종목의 과거로 센 거라 실제보다 좋게 나올 수 있어요. 수수료와 세금은 안 넣었어요.</p>`:''}${H.length?H.map(h=>`<h3>${md(h.asof)} 저녁 목록</h3>${h.rows.map(r=>`<div class="st"><span><b>${esc(r.stock)}</b><small>${LV[r.start]}${r.start==='below'?r.crossed?', 장중에 넘음':', 못 넘음':''}</small></span><span class="num"><small>최고 <span class="up">${pct(r.high)}</span> · 최저 <span class="dn">${pct(r.low)}</span></small><small>종가 ${pct(r.close)}</small></span></div>`).join('')}`).join(''):'<p class="nil">다음 장이 끝나면 쌓이기 시작해요.</p>'}`)}
 async function waveSheet(){const k=sheet('<h2>5분봉 3파 기록</h2><div id="wl"><p class="nil">불러오는 중이에요.</p></div>');try{const[a,b]=await Promise.all([get('/api/waves?past=ride'),get('/api/waves?past=break')]);if(k!==SH)return;const END={target:['목표까지 갔어요','up'],stop:['손절선을 먼저 깼어요','dn'],open:['진행 중이에요','']};
  $('#wl').innerHTML=[['5선 타기 시작',a.cards],['언덕 돌파',b.cards]].map(([t,L])=>`<h3>${t} ${L.length}번</h3>${L.map(c=>`<button class="st press" data-s="${esc(c.symbol)}"><span><b>${esc(c.stock)}</b><small class="num">${c.at} · ${won(c.paid)}원</small></span><span><b class="${END[c.end][1]}">${END[c.end][0]}</b><small class="num">최고 ${pct(c.best)}</small></span></button>`).join('')||'<p class="nil">오늘은 아직 없어요.</p>'}`).join('')}catch{if(k===SH)$('#wl').innerHTML=LOST}}
+// ---------- 거래량 법칙: 내일 종가 무렵에 볼 종목 최대 5개 ----------
+let VL=null,vErr=0,vSig='';
+async function loadV(){if(document.hidden)return;try{VL=await get('/api/law');vErr=0}catch{vErr=1}const s=JSON.stringify([VL,vErr]);if(s!==vSig){vSig=s;drawV()}}
+const VK={buy:['지금 살 수 있는 가격 안이에요',''],chase:['너무 올랐어요. 쫓지 않아요','up'],out:['10일선 아래예요. 사지 않아요','dn']};
+function drawV(){const e=$('#v5');if(!VL){e.innerHTML=vErr?LOST:'<p class="nil">불러오는 중이에요.</p>';return}
+ const L=VL.cards,er=(vErr?'<p class="err">서버 연결이 끊겼어요.</p>':'')+(VL.error?`<p class="err">마지막 점검에서 오류가 났어요. ${esc(VL.error)}</p>`:'')+(VL.mock?'<p class="hint" style="margin:0 4px 10px">연습 데이터예요.</p>':'');
+ e.innerHTML=(L.length?`<h2 class="big">내일 볼 종목은 ${L.length}개예요</h2><p class="lead">${md(VL.asof)} 장 기준${VL.final?'이에요.':'이고, 저녁 8시 10분에 한 번 더 확인해요.'} 오후 3시 이후에 가격을 보고 정해요.</p>`:`<h2 class="big">${VL.asof?'기준에 맞는 종목이 없어요':'목록을 만드는 중이에요'}</h2><p class="lead">${VL.asof?md(VL.asof)+' 장 기준이에요. 억지로 다섯 개를 채우지 않아요.':'첫 점검이 끝나면 나와요.'}</p>`)+er+
+ L.map(s=>{const l=s.live;return`<button class="box card press" data-law="${esc(s.symbol)}">${head(s.stock,sub(s),l?l.price:s.price,l?l.price/s.price-1:s.change)}${chart(s.chart,[[s.high,'여기까지만','#191f28'],[s.low,'10일선','#3182f6']],170)}<p class="why ${l?VK[l.kind][1]:''}">${l?VK[l.kind][0]:s.done?'쉬다가 거래가 다시 붙었어요':'거래가 마른 채 쉬고 있어요'}</p><div class="tags"><span class="${s.done?'hot':''}">${s.done?'법칙 완성':'완성 대기'}</span></div>${lv([['여기까지만',won(s.high)],['손절선',won(s.low),'dn'],['목표',won(s.target),'up']])}<p class="hint" style="margin-top:10px">누르면 고른 이유와 내일 할 일이 나와요.</p></button>`}).join('')+
+ `<div class="box"><button class="row press" data-m="law"><span class="gr"><b>지난 결과</b><small>골랐던 종목이 어떻게 됐는지, 과거에는 어땠는지</small></span>${chev.replace('class="chev"','class="chev" style="transform:rotate(-90deg)"')}</button></div>`}
+function lawSheet(id){const s=VL.cards.find(x=>x.symbol===id);if(!s)return;
+ sheet(`<h2>${esc(s.stock)}</h2>${lv([['여기까지만',won(s.high)],['손절선',won(s.low),'dn'],['목표',won(s.target),'up']])}<h3>왜 골랐나요</h3><ul class="why2">${s.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><h3>내일 이렇게 해요</h3>${s.plan.map(([k,t,d])=>`<p class="txt" style="margin-top:8px"><b>${esc(t)}</b><br>${esc(d)}</p>`).join('')}${srcs(s.sources)}<button class="add press" data-s="${esc(s.symbol)}">종목 자세히 보기</button>`)}
+function lawPast(){const H=VL.history,a=VL.stats.pick,b=VL.stats.all,q=x=>Math.round(x[1]/x[0]*100);
+ sheet(`<h2>지난 결과</h2>${a&&b&&a[0]>=30&&b[0]?`<p class="say">비슷한 자리 <b>${a[0].toLocaleString()}번</b> 중 수익이 난 비율은 <b>${q(a)}%</b>, 평균은 <b>${pct(a[2]/a[0])}</b>였어요. 아무 날에 샀다면 ${q(b)}%, ${pct(b[2]/b[0])}예요.</p><p class="hint">다음 날 종가에 사서 10일선을 이틀 놓치면 팔고, 아니면 10일 뒤 판 결과예요. 요즘 거래가 많은 종목으로 센 거라 실제보다 좋게 나올 수 있어요. 수수료와 세금은 안 넣었어요.</p>`:'<p class="hint">과거 비교는 비슷한 자리가 30번 넘게 모이면 나와요.</p>'}${H.length?H.map(h=>`<h3>${md(h.asof)} 목록</h3>${h.rows.map(r=>`<div class="st"><span><b>${esc(r.stock)}</b><small>${r.done?'법칙 완성':'완성 대기'}${r.cut?', 10일선 이탈':''}</small></span><span class="num">${r.days?`<small>${r.days}일 뒤 ${P(r.now)}</small><small>최고 <span class="up">${pct(r.best)}</span> · 최저 <span class="dn">${pct(r.worst)}</span></small>`:'<small>기다리는 중</small>'}</span></div>`).join('')}`).join(''):'<p class="nil">다음 장이 끝나면 쌓이기 시작해요.</p>'}`)}
 // ---------- 실시간 단타: 5분봉 돌파·눌림 후보와 내 기록 ----------
 let LS=null,lErr=0,lSig='';
 async function loadL(){if(document.hidden||$('#v4').hidden)return;try{LS=await get('/api/waves');lErr=0}catch{lErr=1}const s=JSON.stringify([LS?.box,LS?.scanned_at,LS?.error,lErr]);if(s!==lSig){lSig=s;drawL()}}
@@ -347,7 +360,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b
  else if(d.vt)bTf(+d.vt);
  else if(d.nx)detail(VS.list[+d.nx],VS.tf,VS.list,true);
  else if(d.ck)check(d.ck);
- else if(d.m)d.m==='past'?pastSheet():waveSheet();
+ else if(d.law)lawSheet(d.law);else if(d.m)d.m==='past'?pastSheet():d.m==='law'?lawPast():waveSheet();
  else if(d.c){sel=d.c;$$('#cal [data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));day()}
  else if(d.mv){mo+=+d.mv;sel=Object.keys(M.days).filter(x=>mi(x)===mo).sort().at(-1)||M.day;cal()}
  else if(d.r)room(+d.r);
@@ -368,7 +381,7 @@ nav.onpointermove=e=>{if(!dn||(!nav.classList.contains('drag')&&Math.abs(e.clien
 nav.onpointerup=()=>{if(!dn)return;dn=false;nav.classList.remove('drag');go(hv)};
 nav.onpointercancel=()=>{dn=false;nav.classList.remove('drag');go(T)};
 nb.forEach((b,i)=>b.onclick=e=>{if(!e.detail)go(i)});
-function view(i){setSeg($('#tm'),i);['#v1','#v2','#v4','#v3'].forEach((q,j)=>$(q).hidden=j!==i);if(i===1)drawN();if(i===2){drawL();loadL()}}
+function view(i){setSeg($('#tm'),i);['#v1','#v5','#v2','#v4','#v3'].forEach((q,j)=>$(q).hidden=j!==i);if(i===1)drawV();if(i===2)drawN();if(i===3){drawL();loadL()}}
 // ---------- 검색식: 조건을 그리고/또는/제외로 묶으면 서버가 전 종목에서 찾는다 ----------
 let CAT=null,CI={},PRE=[],SV=[],Q={n:'',c:[],mk:0},ED=null,GONE=null,R=null,qErr='',qNo=0,qt;
 const WH=['','저녁 확정','다음 날 새벽','장중 후보만'],cp=x=>JSON.parse(JSON.stringify(x)),LT=i=>String.fromCharCode(65+i),X4='M6 6l12 12M18 6L6 18';
@@ -490,8 +503,8 @@ function gClick(b,d){const sg=b.closest('.seg');
  else if(a==='put'){const on=b.getAttribute('aria-pressed')==='true';gDo({op:on?'out':'add',id:d.id,s:v},on?'그룹에서 뺐어요':'그룹에 담았어요').then(r=>r&&b.setAttribute('aria-pressed',!on))}
  return true}
 // ---------- 시작과 새로고침 ----------
-function fresh(){if(T===0)loadM();else if(T===1){loadT();loadN();loadL()}else if(T===3){loadM();if(!CAT)qInit();else if(!dlg.open&&M?.live)qRun()}else if(T===4)loadG()}
-drawM();view(0);drawT();go(0);loadM();loadT();loadN();
+function fresh(){if(T===0)loadM();else if(T===1){loadT();loadV();loadN();loadL()}else if(T===3){loadM();if(!CAT)qInit();else if(!dlg.open&&M?.live)qRun()}else if(T===4)loadG()}
+drawM();view(0);drawT();go(0);loadM();loadT();loadV();loadN();
 setInterval(fresh,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 }
 </script></body></html>

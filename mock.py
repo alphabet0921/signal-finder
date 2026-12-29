@@ -2,7 +2,7 @@
 from __future__ import annotations
 import datetime as dt, os, random
 
-import daily, flows, groups, market, pre_rules, screener, themes, trade
+import daily, flows, groups, law, lessons, market, pre_rules, screener, themes, trade
 from daily import KST
 
 SECTORS = [("1", "연습 산업", 0, None), ("11", "반도체 장비", 1, "1"), ("12", "전력 설비", 1, "1"), ("13", "로봇", 1, "1"), ("14", "바이오", 1, "1"),
@@ -95,6 +95,29 @@ def fill(fake_candles):
         pick.feed(sym, market.names[sym], c, sigs)
     pick.finish(now)
     screener.hits.update(found, _at="mock")
+
+
+def law_fill():
+    """거래량 법칙 대기·완성 연습 종목 다섯 개. 거래대금 기준을 넘도록 거래량만 키운다."""
+    law.PATH, law.save = os.devnull + ".mock", lambda: None
+    days, cards = [dt.date.fromordinal(d) for d in daily.days()], []
+    for k, cut in enumerate((0, 1, 0, 1, 1)):
+        for seed in range(k * 40 + 1, k * 40 + 41):
+            c = lessons._candles("cjj_j", seed)
+            c = c[:len(c) - cut]
+            c = [{**x, "v": x["v"] * 10, "t": d.isoformat()} for x, d in zip(c, weekdays(days[-1], len(c)))]
+            got = law.pick(c)
+            if got:
+                sym, name = f"5{k:05d}", f"거래량연습{k + 1}"
+                daily.data[sym], market.names[sym], market.markets[sym] = daily.Bars(c), name, "KOSDAQ"
+                cards.append(law.card(sym, name, c, got))
+                break
+    cards.sort(key=lambda p: (-p["score"], p["risk"]))
+    row = {"asof": "", "days": 2}
+    law.data.update(asof=days[-1].isoformat(), final=True, picks=cards, stats={"pick": [80, 41, 0.9], "all": [9000, 4300, 40.0]}, history=[
+        {"asof": days[-3].isoformat(), "rows": [
+            {**row, "symbol": "1", "stock": "복기연습1", "price": 10000, "done": True, "now": .03, "best": .07, "worst": -.01, "cut": False},
+            {**row, "symbol": "2", "stock": "복기연습2", "price": 5000, "done": False, "now": -.05, "best": .01, "worst": -.06, "cut": True}]}])
 
 
 def put(sym, stock, c, m, sec, rnd, theme):

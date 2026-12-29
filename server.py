@@ -14,7 +14,7 @@ from fastapi import Body, FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, daily, drill, flows, groups, intraday, lessons, lock, market, minutes, mock, morning, paper, pre_rules, rules, screener, themes, trade
+import cases, daily, drill, flows, groups, intraday, law, lessons, lock, market, minutes, mock, morning, paper, pre_rules, rules, screener, themes, trade
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -131,7 +131,7 @@ async def scan_real(toss: Toss, quick=False):
         except httpx.HTTPError:
             if dur in ("realtime", "1d"):   # 기본 범위가 안 되면 오류로 알리고, 넓힌 범위는 건너뛴다
                 raise
-    uni.update(s for s in watch.extra() if s in names)   # 어제 목록은 순위에서 빠졌어도 결과를 복기한다
+    uni.update(s for s in {*watch.extra(), *law.tracked()} if s in names)   # 어제 목록은 순위에서 빠졌어도 결과를 복기한다
     now = dt.datetime.now(KST)
     if quick:
         await daily.sync(toss, sorted(uni), full=False)
@@ -146,6 +146,7 @@ async def scan_real(toss: Toss, quick=False):
     uni = {s for s in uni | set(daily.liquid(LIQUID)) if s in daily.data and s in names}
     out, n, fresh, eve, found = [], 0, cases.Pool(), morning.Build(now), {}
     pick = trade.Build() if not quick and trade.due(now) else None
+    laws = None if quick else law.Build(now)
     if pick:
         await asyncio.to_thread(market.rebuild, now)     # 오늘 주도 테마를 보조 이유로 쓴다
     for sym in sorted(uni):
@@ -159,6 +160,9 @@ async def scan_real(toss: Toss, quick=False):
             out.extend(pack(sym, c, sig) for sig in sigs)
         await asyncio.sleep(0)
         eve.feed(sym, names[sym], c)
+        if laws:
+            await asyncio.sleep(0)
+            laws.feed(sym, names[sym], c)
         if pick:
             done = morning.closed(c, now)
             pick.feed(sym, names[sym], done, sigs if len(done) == len(c) else pre_rules.run_all(done))
@@ -170,6 +174,8 @@ async def scan_real(toss: Toss, quick=False):
     if pick:
         pick.finish(now)
         trade.save()
+    if laws:
+        laws.finish()
     if eve.finish() and morning.data["final"] and eve.evening:
         await notify_morning()
     if len(fresh):
@@ -623,6 +629,7 @@ async def _start():
     lock.load()
     if not MOCK:
         morning.load()
+        law.load()
         load_signals()
         for m in (daily, market, flows, trade, groups):
             m.load()
@@ -633,6 +640,7 @@ async def _start():
         mock.fill(fake_candles)
         intraday.mock_fill(watch)
         mock.waves(watch)
+        mock.law_fill()
         return
     while toss_client is None:
         await asyncio.sleep(0)
@@ -655,6 +663,14 @@ async def api_morning():
     d = morning.data
     return JSONResponse({"mock": MOCK, "asof": d["asof"], "final": d["final"], "stats": d["stats"], "history": d["history"], "error": state["error"],
                          "cards": [{**themes.tag(p), "live": morning.live(p, watch.bars.get(p["symbol"]), today)} for p in d["picks"]]})
+
+
+@app.get("/api/law")
+async def api_law():
+    """거래량 법칙으로 고른 내일 볼 종목 (최대 5개)."""
+    today, d = dt.datetime.now(KST).date().isoformat(), law.data
+    return JSONResponse({"mock": MOCK, "asof": d["asof"], "final": d["final"], "stats": d["stats"], "history": d["history"], "error": state["error"],
+                         "cards": [{**themes.tag(p), "live": law.live(p, today)} for p in d["picks"]]})
 
 
 @app.get("/api/waves")

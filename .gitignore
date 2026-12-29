@@ -8,6 +8,7 @@ daily.bin
 market.json
 flows.json
 trade.json
+law.json
 *.tmp
 auth.json
 names.json
