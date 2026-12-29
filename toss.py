@@ -115,6 +115,20 @@ class Toss:
                 out[s["symbol"]] = float(s["sharesOutstanding"])
         return out
 
+    async def nxt(self, symbols):
+        """{종목: 넥스트레이드에서 거래되는지}. 모르면 None"""
+        out = {}
+        for i in range(0, len(symbols), 200):
+            for s in await self.get("/api/v1/stocks", "stock", symbols=",".join(symbols[i:i + 200])):
+                d = s.get("koreanMarketDetail") or {}
+                ok = d.get("nxtSupported")
+                out[s["symbol"]] = None if ok is None else bool(ok and not d.get("nxtTradingSuspended"))
+        return out
+
+    async def prices(self, symbols):
+        """현재가 여러 종목 한 번에 (최대 200개)"""
+        return await self.get("/api/v1/prices", "data", symbols=",".join(symbols)) if symbols else []
+
     async def sector_rankings(self):
         res = await self.get("/api/v1/sectors/rankings", "sector", type="TOP_GAINERS",
                              marketCountry="KR", duration="1d")
