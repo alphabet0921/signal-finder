@@ -100,9 +100,11 @@ class FakeToss:
         return jahwa()
 
 
-def test_real_scan_builds_morning_list(tmp_path):
+def test_real_scan_builds_morning_list(tmp_path, monkeypatch):
     import asyncio, server
     fresh(tmp_path)
+    monkeypatch.setattr(server.law, "PATH", str(tmp_path / "l.json"))
+    monkeypatch.setattr(server.law, "data", dict(server.law.data))
     old = dict(server.names)
     server.names.clear()
     try:

@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-import cases, intraday, lessons, morning, pre_rules, rules, themes
+import cases, intraday, law, lessons, morning, pre_rules, rules, themes
 from toss import Toss
 
 KST = ZoneInfo("Asia/Seoul")
@@ -34,7 +34,7 @@ pool = cases.Pool()
 names: dict[str, str] = {}
 seen: set[str] = set()
 watch = intraday.Watch(names)
-watch.extra = lambda: [p["symbol"] for p in morning.data["picks"]]
+watch.extra = lambda: [p["symbol"] for p in morning.data["picks"] + law.data["picks"]]
 
 
 # ---------- 로그인(간단한 비밀번호) ----------
@@ -85,8 +85,9 @@ async def scan_real(toss: Toss):
         except httpx.HTTPError:
             if dur in ("realtime", "1d"):   # 기본 범위가 안 되면 오류로 알리고, 넓힌 범위는 건너뛴다
                 raise
-    uni.update(s for s in watch.extra() if s in names)   # 어제 목록은 순위에서 빠졌어도 결과를 복기한다
+    uni.update(s for s in {*watch.extra(), *law.tracked()} if s in names)   # 어제 목록은 순위에서 빠졌어도 결과를 복기한다
     out, n, fresh, eve = [], 0, cases.Pool(), morning.Build(dt.datetime.now(KST))
+    laws = law.Build(eve.now)
     sem = asyncio.Semaphore(8)   # 일봉을 한꺼번에 들고 있지 않게 (작은 서버 메모리)
 
     async def one(sym):
@@ -102,11 +103,14 @@ async def scan_real(toss: Toss):
             out.extend(pack(sym, c, sig) for sig in pre_rules.run_all(c))
             await asyncio.sleep(0)
             eve.feed(sym, names[sym], c)
+            await asyncio.sleep(0)
+            laws.feed(sym, names[sym], c)
             for back in random.sample(range(cases.AFTER, 90), 2):   # 퀴즈용으로 과거 이틀만 되감아 본다
                 await asyncio.sleep(0)
                 fresh.add(cases.make(c, back, names[sym], case_chart))
 
     await asyncio.gather(*(one(s) for s in sorted(uni)))
+    laws.finish()
     if eve.finish() and morning.data["final"] and eve.evening:
         await notify_morning()
     if len(fresh):
@@ -513,6 +517,27 @@ def mock_morning():
             {"symbol": "2", "stock": "복기연습2", "date": c[-1]["t"], "start": "below", "crossed": False, "open": 5000, "high": 0.01, "low": -0.04, "close": -0.03}]}])
 
 
+def mock_law():
+    """연습용: 거래량 법칙 대기·완성 종목 다섯 개. 거래대금 기준을 넘도록 거래량만 키운다."""
+    law.PATH = os.devnull + ".mock"
+    cards = []
+    for k, cut in enumerate((0, 1, 0, 1, 1)):
+        sym = f"5{k:05d}"
+        names[sym] = f"거래량연습{k + 1}"
+        for seed in range(k * 40 + 1, k * 40 + 41):
+            c = [{**x, "v": x["v"] * 10} for x in lessons._candles("cjj_j", seed)]
+            c = c[:-cut] if cut else c
+            got = law.pick(c)
+            if got:
+                cards.append(law.card(sym, names[sym], c, got))
+                break
+    cards.sort(key=lambda p: (-p["score"], p["risk"]))
+    law.data.update(asof=max(p["asof"] for p in cards), final=True, picks=cards, stats={"pick": [80, 41, 0.9], "all": [9000, 4300, 40.0]}, history=[
+        {"asof": cards[0]["chart"]["d"][-3][0], "rows": [
+            {"symbol": "1", "stock": "복기연습1", "asof": "", "price": 10000, "done": True, "days": 2, "now": 0.03, "best": 0.07, "worst": -0.01, "cut": False},
+            {"symbol": "2", "stock": "복기연습2", "asof": "", "price": 5000, "done": False, "days": 2, "now": -0.05, "best": 0.01, "worst": -0.06, "cut": True}]}])
+
+
 async def theme_loop():
     themes.load()
     while True:
@@ -531,10 +556,12 @@ tasks = []   # 참조를 잡아두지 않으면 돌던 작업이 사라질 수 �
 async def _start():
     if not MOCK:
         morning.load()
+        law.load()
         load_signals()
     tasks.append(asyncio.create_task(loop()))
     if MOCK:
         mock_morning()
+        mock_law()
         intraday.mock_fill(watch)
         for i, sym in enumerate(watch.bars):   # 연습용 테마·시총
             themes.data["themes"][sym] = [["HBM", "반도체 장비"], ["로봇"], ["바이오", "비만치료제"]][i % 3]
@@ -559,6 +586,14 @@ async def api_morning():
     d = morning.data
     return JSONResponse({"mock": MOCK, "asof": d["asof"], "final": d["final"], "stats": d["stats"], "history": d["history"], "error": state["error"],
                          "cards": [{**themes.tag(p), "live": morning.live(p, watch.bars.get(p["symbol"]), today)} for p in d["picks"]]})
+
+
+@app.get("/api/law")
+async def api_law():
+    """거래량 법칙으로 고른 내일 볼 종목 (최대 5개)."""
+    today, d = dt.datetime.now(KST).date().isoformat(), law.data
+    return JSONResponse({"mock": MOCK, "asof": d["asof"], "final": d["final"], "stats": d["stats"], "history": d["history"], "error": state["error"],
+                         "cards": [{**themes.tag(p), "live": law.live(p, watch.bars.get(p["symbol"]), today)} for p in d["picks"]]})
 
 
 @app.get("/api/waves")
