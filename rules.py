@@ -37,6 +37,10 @@ PARAMS = {
     "h_steps": 4, "h_vol_end": 4.0,   # [추정]
     # I. 조폭 캔들 (초절정)
     "i_vol": 5.0,   # [추정]
+    # J. 거래량 법칙 (초절정). 영상은 숫자를 말하지 않고 차트에 선만 그어서 아래 값은 모두 [추정]
+    "v_days": 25, "v_base_vol": 5.0, "v_base_pct": 0.08,   # [추정] 최근 25일 안, 평소 5배 거래의 +8% 양봉이 기준
+    "v_line": 0.5,             # [추정] 중심선: 판서에서 기준 막대의 가운데쯤에 그은 선
+    "v_rest": 3,               # [추정] 기준 봉에서 3일 이상 지난 뒤부터 본다 (며칠 쉴지는 주포만 안다)
     # 주마카세 A. 20일선 음봉·양봉 지지 후 재돌파
     "j_cross_vol": 5.0,        # [추정]
     "j_touch": 0.03,           # [추정]
@@ -92,6 +96,7 @@ TAB_INFO = {
     "cjj_g": ("매집봉 + 쌍바닥", "초절정매집차트"),
     "cjj_h": ("계단식 거래량", "초절정매집차트"),
     "cjj_i": ("바닥 조폭 캔들", "초절정매집차트"),
+    "cjj_j": ("거래량 법칙 완성", "초절정매집차트"),
     "jmk_a": ("20일선 지지 후 재돌파", "주마카세"),
     "jmk_b": ("5일선 밑꼬리 지지", "주마카세"),
     "jmk_c": ("20일선 지지 후 5일선 올라타기", "주마카세"),
@@ -122,6 +127,7 @@ SOURCES = {
     "cjj_g": ["g1gs9v5O3Cc", "9mIK2FpOS68", "qR_5P3kG38A"],
     "cjj_h": ["TCYErJ1R_-k"],
     "cjj_i": ["83XUhcB5eBw"],
+    "cjj_j": ["avXScV5dl20"],
     "jmk_a": ["FN8fhlOqezs"],
     "jmk_b": ["GideZqItZ7k"],
     "jmk_c": ["GideZqItZ7k", "FN8fhlOqezs"],
@@ -418,6 +424,73 @@ def cjj_i(c):
                f"다음날 바로 추격하기보다 5일선·10일선 눌림에서 지정가로 잡는 게 초절정 방식입니다.",
                f"조폭 캔들 저점({_w(t['l'])}) 깨면 정리",
                f"목표가 바닥 2배({_w(lo250*2)}). 고점 장대음봉·양아치 캔들 나오면 즉시 매도")
+
+
+def _law_base(c, end):
+    """end 번째 봉(뒤에서부터) 앞쪽의 기준 거래량 봉을 찾아 (뒤에서부터의 번호, 평소 대비 배수)를 준다."""
+    P = PARAMS
+    lo, hi = end + P["v_rest"], end + P["v_days"]
+    if len(c) < hi + 25:
+        return None
+    i = max(range(end + 1, hi + 1), key=lambda k: c[-k]["v"])   # 가장 큰 거래량 봉이 기준
+    x, p, av = c[-i], c[-i - 1], vavg(c, i - 1)
+    if i < lo or not av or x["v"] < av * P["v_base_vol"] or x["c"] <= x["o"] or x["c"] / p["c"] - 1 < P["v_base_pct"]:
+        return None
+    return i, x["v"] / av
+
+
+def _limit_dot(c, i):
+    """점상한가: 거래가 거의 없이 붙어 있어 거래량을 계산할 수 없다."""
+    x, p = c[-i], c[-i - 1]
+    return x["c"] / p["c"] - 1 >= 0.25 and (x["h"] - x["l"]) / x["c"] < 0.005
+
+
+def _law_hold(c, base, end):
+    """기준 봉 다음부터 end 봉까지 10일선을 지켰는지. 하루 이탈은 다음날 바로 회복하면 봐준다."""
+    if any(_limit_dot(c, i) for i in range(end, base + 1)):
+        return False
+    under = [c[-i]["c"] < ma(c, 10, i - 1) for i in range(base - 1, end - 1, -1)]
+    if any(a and b for a, b in zip(under, under[1:])) or under[-1]:
+        return False
+    return ma(c, 10, end - 1) > ma(c, 10, end + 2)
+
+
+def _law_done(c, end=1):
+    """end 번째 봉에서 거래량 법칙이 완성됐으면 (기준 봉 번호, 배수, 쉰 날수)."""
+    P = PARAMS
+    got = _law_base(c, end)
+    if not got:
+        return None
+    base, mult = got
+    line, t = c[-base]["v"] * P["v_line"], c[-end]
+    rest = 0
+    while end + 1 + rest < base and c[-(end + 1 + rest)]["v"] < line:
+        rest += 1
+    if rest < P["v_rest"] - 1 or t["v"] < line or t["c"] <= t["o"] or not _law_hold(c, base, end):
+        return None
+    return base, mult, rest
+
+
+def cjj_j(c):
+    """거래량 법칙: 기준 대량 거래 → 거래 줄이며 10일선 관리 → 거래량이 중심선을 다시 넘는 양봉."""
+    P = PARAMS
+    if len(c) < 60:
+        return None
+    got = _law_done(c)
+    if not got:
+        return None
+    base, mult, rest = got
+    t, b, m10 = c[-1], c[-base], ma(c, 10)
+    more = sum(1 for e in range(2, 41) if _law_done(c, e))
+    hi = max(x["h"] for x in c[-61:-1])
+    return _mk("cjj_j", t["c"], m10, hi if hi > t["c"] * 1.05 else t["c"] * 1.18,
+               [f"{b['t']} 기준 거래량 (평소의 {mult:.0f}배)", f"이후 {rest}일 동안 거래량이 중심선 아래로 감소",
+                f"오늘 거래량이 기준의 {t['v']/b['v']*100:.0f}% (중심선 {P['v_line']*100:.0f}% 통과)", f"10일선({_w(m10)}) 종가 관리"]
+               + ([f"최근 40일 안에 법칙 완성이 {more}번 더 있음 (복합 패턴)"] if more else []),
+               f"{b['t']}에 큰 거래가 들어온 뒤, 거래를 줄이면서 10일선 위에서 종가를 관리해 줬어요. 오늘 거래량이 다시 중심선을 넘으면서 거래량 법칙이 완성됐습니다. "
+               f"거래량을 줄이면서 버티는 게 올리는 것보다 어렵다고 했어요. 다만 내일 갈지 모레 갈지는 아무도 모르니, 10일선 {_w(m10)}을 지키는지만 보세요.",
+               f"종가가 10일선({_w(m10)}) 아래로 내려가고 바로 회복하지 못하면 전량 정리",
+               "10일선을 지키는 동안 보유, 큰 양봉이 나오면 물량 줄이기 (앞 고점이 가까우면 목표 표시는 +18% 참고값)")
 
 
 # ---------------- 주마카세 ----------------
@@ -964,7 +1037,7 @@ def jmk_r(c):
                "거래 계속 붙으면 홀딩, 거래 끊기면 하루 이틀 쉼. 매물대 근처에선 분할 익절")
 
 
-DAILY_RULES = [cjj_a, cjj_b, cjj_c, cjj_d, cjj_e, cjj_f, cjj_g, cjj_h, cjj_i, jmk_a, jmk_b, jmk_c, jmk_d, jmk_e, jmk_f, jmk_g, jmk_h, jmk_i, jmk_j, jmk_k, jmk_l, jmk_m, jmk_n, jmk_o, jmk_p, jmk_q, jmk_r]
+DAILY_RULES = [cjj_a, cjj_b, cjj_c, cjj_d, cjj_e, cjj_f, cjj_g, cjj_h, cjj_i, cjj_j, jmk_a, jmk_b, jmk_c, jmk_d, jmk_e, jmk_f, jmk_g, jmk_h, jmk_i, jmk_j, jmk_k, jmk_l, jmk_m, jmk_n, jmk_o, jmk_p, jmk_q, jmk_r]
 
 
 def run_daily(candles):

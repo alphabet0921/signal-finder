@@ -6,11 +6,12 @@ rules.py 의 타법 중 돌파·반전 양봉이 나와야 잡히는 것들을, 
 from __future__ import annotations
 
 import rules
-from rules import PARAMS, _low_hammer, _mk, _rising, _w, ma, vavg
+from rules import PARAMS, _law_base, _law_hold, _low_hammer, _mk, _rising, _w, ma, vavg
 
 PARAMS.update({
     "xa_near": 0.07, "xa_vol": 5.0, "xa_days": 120,        # [추정] 장기선 7% 안, 최근 120일 안에 5배 거래 흔적
     "xg_near": 0.08,                                        # [추정] 오른쪽 바닥에서 8% 안
+    "xv_dry": 0.3, "xv_doji": 0.015, "xv_near": 0.04,       # [추정] 거래는 기준의 30% 이하, 몸통 1.5% 이하, 10일선 위 4% 안
     "xja_near": 0.06,                                       # [추정] 20일선에서 6% 안
     "xjc_touch": 0.02, "xjc_from": 0.05,                    # [추정] 20일선 ±2%, 그 전에 20일선보다 5% 위까지 갔던 종목
     "xjf_dry": 0.5,                                         # [추정] 역망치 날 거래의 절반 이하
@@ -20,9 +21,9 @@ PARAMS.update({
     "x_gone": 0.05,                                         # [추정] 오늘 5% 이상 오른 종목은 '이미 출발'
 })
 
-PARENT = {"pre_cjj_a": "cjj_a", "pre_cjj_g": "cjj_g", "pre_jmk_a": "jmk_a", "pre_jmk_c": "jmk_c", "pre_jmk_d": "jmk_d",
+PARENT = {"pre_cjj_a": "cjj_a", "pre_cjj_g": "cjj_g", "pre_cjj_j": "cjj_j", "pre_jmk_a": "jmk_a", "pre_jmk_c": "jmk_c", "pre_jmk_d": "jmk_d",
            "pre_jmk_f": "jmk_f", "pre_jmk_m": "jmk_m", "pre_jmk_r": "jmk_r"}
-_NAMES = {"pre_cjj_a": "240·480일선 돌파 대기", "pre_cjj_g": "쌍바닥 오른쪽 바닥", "pre_jmk_a": "20일선 지지, 거래 대기",
+_NAMES = {"pre_cjj_a": "240·480일선 돌파 대기", "pre_cjj_g": "쌍바닥 오른쪽 바닥", "pre_cjj_j": "거래량 법칙 대기 (10일선)", "pre_jmk_a": "20일선 지지, 거래 대기",
           "pre_jmk_c": "20일선 밑꼬리 지지", "pre_jmk_d": "샛별형 둘째 날", "pre_jmk_f": "역망치 저점 지키는 중",
           "pre_jmk_m": "이평선 수렴, 상승턴 대기", "pre_jmk_r": "20일선 세 번째 도전 대기"}
 rules.TAB_INFO.update({k: (_NAMES[k], rules.TAB_INFO[p][1]) for k, p in PARENT.items()})
@@ -88,6 +89,32 @@ def pre_cjj_g(c):
                 f"신저가 뒤에 매집봉이 나왔고, 다시 눌렸는데 왼쪽 바닥보다 높은 {_w(l2)}에서 {j2-1}일째 버티고 있어요. 오른쪽이 높은 쌍바닥이 만들어지는 중입니다. "
                 f"20일선을 아직 못 넘었으니 완성은 아니에요. 대신 손절 기준인 오른쪽 바닥이 가까워서 미리 노려볼 수 있는 자리입니다.",
                 f"오른쪽 바닥({_w(l2)}) 깨면 쌍바닥 무효, 정리", f"20일선({_w(m20)}) 위로 올라서는 양봉", f"바닥 2배({_w(l1*2)}). 급등 시 50% 매도")
+
+
+def pre_cjj_j(c):
+    """거래량 법칙 대기: 기준 거래 뒤 거래가 마른 채 10일선 바로 위에서 작은 봉으로 쉬는 자리."""
+    P = PARAMS
+    if len(c) < 60:
+        return None
+    got = _law_base(c, 1)
+    if not got:
+        return None
+    base, mult = got
+    t, b, m10 = c[-1], c[-base], ma(c, 10)
+    small = lambda x: abs(x["c"] - x["o"]) / x["o"] <= P["xv_doji"]
+    if t["v"] > b["v"] * P["xv_dry"] or c[-2]["v"] >= b["v"] * P["v_line"] or not small(t):
+        return None
+    if not (m10 <= t["c"] <= m10 * (1 + P["xv_near"])) or not _law_hold(c, base, 1):
+        return None
+    dojis = next((i for i in range(1, base) if not small(c[-i])), base) - 1
+    hi = max(x["h"] for x in c[-base:])
+    return _sig("pre_cjj_j", t["c"], m10, hi if hi > t["c"] * 1.05 else t["c"] * 1.18,
+                [f"{b['t']} 기준 거래량 (평소의 {mult:.0f}배)", f"오늘 거래량은 기준의 {t['v']/b['v']*100:.0f}% (중심선 미달, 쉬는 중)",
+                 f"10일선({_w(m10)}) 위 {(t['c']/m10-1)*100:.1f}%에서 종가 관리", ("양봉 도지" if t["c"] >= t["o"] else "작은 봉") + (f", {dojis}일 연속" if dojis > 1 else "")],
+                f"{b['t']}에 큰 거래가 들어온 뒤 거래를 줄이면서 10일선 위에서 쉬고 있어요. 주포가 조정을 줄 때 지켜주는 자리가 10일선이라고 했습니다. "
+                f"아직 거래량이 중심선을 못 넘어서 법칙은 미완성이에요. 며칠 더 쉴지는 알 수 없고, 10일선이 바로 밑이라 틀렸을 때 빨리 알 수 있는 자리입니다.",
+                f"종가가 10일선({_w(m10)}) 아래로 내려가고 바로 회복하지 못하면 전량 정리", f"거래량이 {b['v']*P['v_line']:,.0f}주(기준의 {P['v_line']*100:.0f}%)를 넘는 양봉",
+                "10일선을 지키는 동안 보유, 큰 양봉이 나오면 물량 줄이기 (앞 고점이 가까우면 목표 표시는 +18% 참고값)")
 
 
 def pre_jmk_a(c):
@@ -212,7 +239,7 @@ def pre_jmk_r(c):
                 f"최근 저점({_w(low)}) 이탈 시 정리", f"거래 1.5배 이상으로 20일선({_w(m20)}) 돌파", "매물대 근처에서 분할 익절")
 
 
-PRE_RULES = [pre_cjj_a, pre_cjj_g, pre_jmk_a, pre_jmk_c, pre_jmk_d, pre_jmk_f, pre_jmk_m, pre_jmk_r]
+PRE_RULES = [pre_cjj_a, pre_cjj_g, pre_cjj_j, pre_jmk_a, pre_jmk_c, pre_jmk_d, pre_jmk_f, pre_jmk_m, pre_jmk_r]
 
 
 def run_pre(c):
